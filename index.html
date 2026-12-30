@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAES Studio</title>
+<link rel="stylesheet" href="css/panel.css">
+<link rel="stylesheet" href="css/skin.css">
+</head>
+<body>
+<div class="ambient ambient-one"></div>
+<div class="ambient ambient-two"></div>
+<div class="ambient ambient-three"></div>
+<div class="noise"></div>
+<div class="vignette"></div>
+<div class="reload-sweep" id="reload-sweep" aria-hidden="true"></div>
+<div id="app">
+  <div class="logo-hero" aria-hidden="true">
+    <div class="logo-stage">
+      <i class="logo-halo"></i>
+      <img class="logo-img" src="img/vaes-logo.png" alt="">
+      <img class="logo-shine" src="img/vaes-logo.png" alt="">
+    </div>
+  </div>
+  <header class="top">
+    <span class="top-sheen" aria-hidden="true"></span>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 26 24" width="20" height="20"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".46" stop-color="#9aa0ab"/><stop offset=".54" stop-color="#f4f6fb"/><stop offset="1" stop-color="#727885"/></linearGradient></defs><path class="v-fill" d="M2.5 3.5h5.6l4.9 11.6 4.9-11.6h5.6L15 21h-4z" fill="url(#cg)"/><path class="v-draw" d="M2.5 3.5h5.6l4.9 11.6 4.9-11.6h5.6L15 21h-4z" pathLength="100"/><path class="v-trace" d="M2.5 3.5h5.6l4.9 11.6 4.9-11.6h5.6L15 21h-4z" pathLength="100"/></svg></span>
+      <span class="brand-text">
+        <span class="brand-word">VAES</span>
+        <span class="brand-sub"><i aria-hidden="true"></i>STUDIO</span>
+      </span>
+    </div>
+    <div class="top-right">
+      <button class="reload-button" id="reload-button" title="Reload panel" aria-label="Reload VAES Studio">
+        <span class="reload-ring" aria-hidden="true"></span>
+        <span class="reload-glyph" aria-hidden="true">&#8635;</span>
+      </button>
+      <div class="top-cluster">
+        <button class="version-chip" id="version-button" title="Version &amp; reload" aria-label="VAES Studio version and reload"><span class="vc-label">VER</span><span class="vc-num">v<span id="version-current">1.0.0</span></span></button>
+        <i class="cluster-div" aria-hidden="true"></i>
+        <span class="local-pill" title="Everything runs on this computer"><i class="status-light"></i>LOCAL</span>
+        <i class="cluster-div" aria-hidden="true"></i>
+        <button class="settings-btn" id="settings-button" type="button" title="Settings" aria-label="Open settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
+    <button class="tab" data-tab="beats" role="tab"><i class="tab-ico" aria-hidden="true">&#9835;</i>Auto Beats</button>
+    <button class="tab" data-tab="flow" role="tab"><i class="tab-ico" aria-hidden="true">&#8765;</i>Flow</button>
+    <button class="tab" data-tab="auto" role="tab"><i class="tab-ico" aria-hidden="true">&#10022;</i>Auto Edit</button>
+    <span class="tab-glide" aria-hidden="true"></span>
+  </nav>
+
+  <main class="body">
+    <div id="upd-banner" class="upd-banner" role="status" hidden>
+      <span class="upd-ico" aria-hidden="true">&#10022;</span>
+      <span class="upd-text" id="upd-text">VAES Studio was just updated. Reopen it to use the new version.</span>
+      <button class="upd-btn" id="upd-reopen" type="button">Reopen it</button>
+      <button class="upd-x" id="upd-dismiss" type="button" title="Dismiss" aria-label="Dismiss">&#10005;</button>
+      <span class="upd-note">A few seconds &mdash; your After Effects project isn't touched.</span>
+    </div>
+    <!-- ============ TRACKER ============ -->
+    <section id="tab-tracker" class="tabpane active">
+      <p class="pane-intro">Click a footage layer in the timeline. Its preview pops up here with a box on each face &mdash; <strong>click a box</strong> to track that person.</p>
+
+      <div class="tr-selected" id="tr-selected">
+        <span class="tr-selected-ico" aria-hidden="true">&#9678;</span>
+        <span class="tr-selected-text" id="tr-selected-text">Select a footage layer in the timeline</span>
+        <span class="tr-selected-rail" aria-hidden="true"></span>
+      </div>
+
+      <div class="card tr-setup-card" id="tr-setup-card" hidden>
+        <p class="note" id="tr-setup-note">Tracker needs a one-time local Python setup.</p>
+        <button class="mini wide-mini" id="tr-setup-run" type="button">Set up Tracker</button>
+      </div>
+
+      <div class="card slider-card">
+        <label class="field">
+          <span>Smoothing <span class="field-value"><output id="tr-smooth-o">90</output><em class="unit">%</em><em class="best-tag" id="tr-smooth-best">BEST</em></span></span>
+          <span class="slider-shell">
+            <input type="range" id="tr-smooth" min="0" max="90" value="90">
+            <span class="slider-ticks" aria-hidden="true"></span>
+          </span>
+        </label>
+      </div>
+
+      <progress id="tr-progress" class="tr-progress" max="100" value="0" hidden></progress>
+
+      <div class="preview-head" id="tr-preview-head" hidden>
+        <span class="module-label"><i class="tick" aria-hidden="true"></i>Faces &mdash; click a box to track</span>
+        <button class="mini" id="tr-repreview" title="Re-analyze this layer">&#8635;</button>
+      </div>
+      <div class="preview-wrap" id="tr-preview-wrap" hidden>
+        <img id="tr-preview" alt="Preview frame with a box on each face">
+        <i class="pw-c tl" aria-hidden="true"></i><i class="pw-c tr" aria-hidden="true"></i>
+        <i class="pw-c bl" aria-hidden="true"></i><i class="pw-c br" aria-hidden="true"></i>
+        <i class="pw-scan" aria-hidden="true"></i>
+        <div class="tr-boxes" id="tr-boxes"></div>
+      </div>
+      <p class="note" id="tr-hint"></p>
+      <div class="stage">
+        <img src="img/vaes-logo.png" alt="VAES">
+        <ol>
+          <li>Click a video layer in your timeline</li>
+          <li>Click the box on the face you want</li>
+          <li>VAES tracks it and adds a null to your comp</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ AUTO BEATS ============ -->
+    <section id="tab-beats" class="tabpane">
+      <p class="pane-intro">Detect the tempo of your track and drop comp markers on the beat so you can cut to the music.</p>
+
+      <div class="card">
+        <label class="field">
+          <span>Audio / video source <button class="mini" id="bt-browse">browse&#8230;</button></span>
+          <input type="text" id="bt-path" placeholder="Pick a music or video file" readonly>
+        </label>
+        <button class="mini wide-mini" id="bt-uselayer">Use selected layer's file</button>
+      </div>
+
+      <div class="card slider-card">
+        <label class="field">
+          <span>Sensitivity <span class="field-value"><output id="bt-sens-o">50</output></span></span>
+          <span class="slider-shell">
+            <input type="range" id="bt-sens" min="0" max="100" value="50">
+            <span class="slider-ticks" aria-hidden="true"></span>
+          </span>
+        </label>
+        <label class="toggle-row"><span>Add comp markers on beats</span><input type="checkbox" class="switch" id="bt-markers" checked></label>
+      </div>
+
+      <button class="forge-button wide" id="bt-analyze"><span>Analyze beats</span><span>&#9835;</span></button>
+
+      <div class="beat-readout" id="bt-readout" hidden>
+        <div><span>BPM</span><strong id="bt-bpm">--</strong></div>
+        <div><span>BEATS</span><strong id="bt-count">--</strong></div>
+        <div><span>LENGTH</span><strong id="bt-dur">--</strong></div>
+      </div>
+      <p class="note" id="bt-note"></p>
+    </section>
+
+    <!-- ============ FLOW ============ -->
+    <section id="tab-flow" class="tabpane">
+      <div class="card fl-editor">
+        <div class="fl-graph" id="fl-graph">
+          <svg id="fl-svg" viewBox="0 0 200 250" aria-label="Easing curve editor">
+            <defs>
+              <linearGradient id="fl-curve-g" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" class="fl-stop-lo"/><stop offset="1" class="fl-stop-hi"/>
+              </linearGradient>
+            </defs>
+            <g class="fl-grid" id="fl-grid"></g>
+            <rect class="fl-box" x="20" y="45" width="160" height="160" rx="2"/>
+            <line class="fl-diag" x1="20" y1="205" x2="180" y2="45"/>
+            <path class="fl-ghost" id="fl-ghost" d=""/>
+            <line class="fl-arm" id="fl-arm1" x1="20" y1="205" x2="20" y2="205"/>
+            <line class="fl-arm" id="fl-arm2" x1="180" y1="45" x2="180" y2="45"/>
+            <path class="fl-curve" id="fl-curve" d=""/>
+            <circle class="fl-anchor" cx="20" cy="205" r="3"/>
+            <circle class="fl-anchor" cx="180" cy="45" r="3"/>
+            <circle class="fl-handle" id="fl-h1" data-h="1" cx="20" cy="205" r="6.5"/>
+            <circle class="fl-handle" id="fl-h2" data-h="2" cx="180" cy="45" r="6.5"/>
+          </svg>
+        </div>
+        <div class="fl-preview" aria-hidden="true"><i class="fl-ball" id="fl-ball"></i></div>
+        <div class="fl-row">
+          <button class="fl-ico" id="fl-read" type="button" title="Read values from the selected keyframes" aria-label="Read values">
+            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg></button>
+          <input type="text" id="fl-values" class="fl-values" spellcheck="false" aria-label="Bezier values" title="Edit bezier values (x1, y1, x2, y2) and press Enter">
+          <button class="fl-ico" id="fl-save" type="button" title="Save as preset" aria-label="Save as preset">
+            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+        </div>
+        <div class="fl-mode" id="fl-mode" role="radiogroup" aria-label="Apply to">
+          <button type="button" role="radio" data-mode="1" title="Ease out (first keyframe only)">Out</button>
+          <button type="button" role="radio" data-mode="0" title="Ease both keyframes">Ease</button>
+          <button type="button" role="radio" data-mode="2" title="Ease in (second keyframe only)">In</button>
+        </div>
+        <button class="forge-button wide" id="fl-apply" type="button"><span>Apply</span><span>&#8599;</span></button>
+      </div>
+
+      <div class="card fl-lib">
+        <div class="fl-lib-head">
+          <select id="fl-library" aria-label="Library"></select>
+          <button class="fl-ico" id="fl-lib-new" type="button" title="Create new library" aria-label="Create new library">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+          <button class="fl-ico" id="fl-lib-import" type="button" title="Import library" aria-label="Import library">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zm7-3 6-6h-4V3h-4v8H6z"/></svg></button>
+          <button class="fl-ico" id="fl-lib-export" type="button" title="Export library" aria-label="Export library">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zM12 3 6 9h4v8h4V9h4z"/></svg></button>
+          <button class="fl-ico danger" id="fl-lib-delete" type="button" title="Delete library" aria-label="Delete library">
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+        </div>
+        <form class="fl-name-row" id="fl-name-row" hidden>
+          <input type="text" id="fl-name" maxlength="40" spellcheck="false">
+          <button class="mini" type="submit" id="fl-name-ok">Save</button>
+          <button class="mini" type="button" id="fl-name-cancel">Cancel</button>
+        </form>
+        <div class="fl-presets" id="fl-presets"></div>
+        <p class="note" id="fl-empty" hidden>No presets yet. Shape a curve and press + to save it.</p>
+      </div>
+      <p class="note">Click a preset to load it, double-click to apply it straight to the selected keyframes.</p>
+    </section>
+
+    <!-- ============ AUTO EDIT ============ -->
+    <section id="tab-auto" class="tabpane">
+      <p class="pane-intro">Pre-compose every video footage or composition clip in the active composition, then apply your four approved presets to each resulting composition layer. Their effect and transform keyframes are retimed to each clip.</p>
+      <div class="card clip-picker-card">
+        <div class="clip-picker-head"><div class="module-label"><i class="tick" aria-hidden="true"></i>Choose clips individually</div><button class="mini" id="clip-refresh" type="button">Find clips</button></div>
+        <p class="note">Clips are numbered in timeline order. Choose an individual effect to apply to the selected pre-composed clip. These effects are separate from the all-clips presets.</p>
+        <div class="clip-number-list" id="clip-number-list"><span class="note">Click Find clips to scan the active composition.</span></div>
+        <div class="auto-rule"><span>SELECTED CLIP</span><strong id="clip-selected-name">None</strong></div>
+        <div class="auto-rule"><span>BOUNCE IN / OUT</span><strong>In starts at the clip start. Out ends on the last visible frame; keyframe spacing stays unchanged.</strong></div>
+        <div class="auto-rule"><span>RIPPLE</span><strong>Applies Ripple directly to the pre-composed clip at its start</strong></div>
+        <div class="clip-effect-actions" aria-label="Apply an effect to the selected clip">
+          <button class="clip-effect-action" id="clip-bounce-in" type="button" disabled>VAES Bounce In</button>
+          <button class="clip-effect-action" id="clip-bounce-out" type="button" disabled>VAES Bounce Out</button>
+          <button class="clip-effect-action" id="clip-ripple" type="button" disabled>VAES Ripple</button>
+        </div>
+        <div id="clip-report" class="auto-report" hidden></div>
+      </div>
+      <div class="module-label"><i class="tick" aria-hidden="true"></i>Approved presets — Twixtor, Pre Shake, Zoom In/Out + Zoom Out/In</div>
+      <div class="card auto-preset-card">
+        <div class="auto-rule"><span>APPLY TO</span><strong>Every video footage or composition clip in the active composition</strong></div>
+        <div class="auto-rule"><span>PRE-COMPOSE</span><strong>Each clip becomes its own composition before effects are added</strong></div>
+        <div class="auto-rule"><span>TWIXTOR</span><strong>Starts at the clip's in-point; keyframes span the clip</strong></div>
+        <div class="auto-rule"><span>PRE SHAKE</span><strong>Starts one frame before the clip; keyframes span through the clip's end</strong></div>
+        <div class="auto-rule"><span>ZOOM</span><strong>Alternates In/Out, then Out/In in timeline order; keyframes span the clip</strong></div>
+        <div class="auto-rule"><span>STRENGTH</span><strong>Use each preset's authored effect values</strong></div>
+        <p class="note">All four .ffx files are bundled unchanged. Zoom presets alternate by clip and are skipped if already applied by Auto Edit. Pre Shake requires Sapphire S_Shake. The whole run is one After Effects undo step.</p>
+      </div>
+      <button class="forge-button wide" id="auto-run" type="button"><span>Apply approved presets to all clips</span><span>&#10022;</span></button>
+      <div id="auto-report" class="auto-report" hidden></div>
+    </section>
+
+  </main>
+
+  <footer class="statusbar"><i class="status-dot" aria-hidden="true"></i><span id="status">Ready.</span></footer>
+
+  <div class="set-backdrop" id="set-backdrop" hidden></div>
+  <aside class="set-drawer" id="set-drawer" role="dialog" aria-modal="true" aria-labelledby="set-title" hidden>
+    <div class="set-head">
+      <span class="set-title" id="set-title"><i class="tick" aria-hidden="true"></i>Settings</span>
+      <button class="set-close" id="set-close" type="button" title="Close" aria-label="Close settings">&#10005;</button>
+    </div>
+    <div class="set-body">
+      <section class="set-section">
+        <span class="set-label">Accent colour</span>
+        <div class="swatches" id="set-swatches" role="radiogroup" aria-label="Accent colour"></div>
+        <label class="swatch-custom">
+          <input type="color" id="set-custom" value="#d9dbe3" aria-label="Custom accent colour">
+          <span>Custom colour</span>
+          <output id="set-custom-hex">#D9DBE3</output>
+        </label>
+      </section>
+      <section class="set-section">
+        <span class="set-label">Motion</span>
+        <label class="toggle-row"><span>Animations</span><input type="checkbox" class="switch" id="set-motion" checked></label>
+      </section>
+    </div>
+    <div class="set-foot">
+      <span class="note">Saved on this computer.</span>
+      <button class="mini" id="set-reset" type="button">Reset to defaults</button>
+    </div>
+  </aside>
+</div>
+
+<script src="js/panel.js"></script>
+<script src="js/updater.js"></script>
+</body>
+</html>
