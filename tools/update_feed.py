@@ -54,6 +54,18 @@ def next_patch(version: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
+def next_release_version(current: str) -> str:
+    manifest = Path("CSXS/manifest.xml")
+    if manifest.is_file():
+        text = manifest.read_text(encoding="utf-8")
+        match = re.search(r'ExtensionBundleVersion="(\d+\.\d+\.\d+)"', text)
+        if match:
+            candidate = match.group(1)
+            if tuple(map(int, candidate.split("."))) > tuple(map(int, current.split("."))):
+                return candidate
+    return next_patch(current)
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         raise SystemExit("usage: update_feed.py BEFORE_SHA AFTER_SHA")
@@ -77,7 +89,7 @@ def main() -> int:
         print("No extension files changed; update feed is unchanged.")
         return 0
 
-    feed["version"] = next_patch(str(feed["version"]))
+    feed["version"] = next_release_version(str(feed["version"]))
     feed["files"] = sorted(files)
     VERSION_FILE.write_text(
         json.dumps(feed, separators=(",", ":"), ensure_ascii=False) + "\n",

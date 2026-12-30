@@ -118,3 +118,14 @@ border:1px solid #ffffff24!important;box-shadow:inset 0 1px #ffffff1f,0 12px 30p
 @keyframes wave{0%,55%,100%{transform:translate(0,0)}63%,79%{transform:translate(8px,-42px)}71%,87%{transform:translate(-4px,-38px)}}
 @keyframes shade{50%{transform:scaleX(.75)}}
 .hero{min-height:0;flex:none}.hero .logo{width:38%}.pal{width:52%}.menu button{padding:7px 14px}
+/* 1.11.0: light streak on the Smoothing bar. */
+.slider-shell{position:relative;display:block}
+.streak{position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%);pointer-events:none}
+#tr-smooth{position:relative;z-index:1;background:transparent!important;box-shadow:none!important;border:0}
+#tr-smooth~.slider-ticks{visibility:hidden}
+#tr-smooth::-webkit-slider-thumb{background:#fff;box-shadow:0 0 6px #fff,0 0 16px 4px #35b8ff}
+/* 1.11.1: lighter to draw. Live blur and animated filters caused lag. */
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.pal,.hero .logo img,.stage img{filter:none!important}
+.hero::before{filter:none;background:radial-gradient(closest-side,rgba(var(--a),.45),transparent)}
+.shine{mix-blend-mode:normal;opacity:.45}
