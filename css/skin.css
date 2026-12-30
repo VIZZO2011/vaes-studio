@@ -50,3 +50,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @keyframes float{50%{transform:translateY(-6px)}}
 .calm .stage img{animation:none}
 @media (prefers-reduced-motion:reduce){.stage img{animation:none}}
+
+/* 1.9.2: Super Cottage everywhere (installed copy, or loaded online). */
+body,body *,.stage li::before{font-family:"VAES Cottage","Segoe UI",sans-serif!important;font-weight:400!important}
+.brand-word{font-size:26px!important;letter-spacing:.04em}
+.stage li{font-size:15px}
+.note,.statusbar,#tr-selected-text{font-size:13px}
+@font-face{font-family:"VAES Cottage";src:url("../fonts/SuperCottage.ttf") format("truetype")}
