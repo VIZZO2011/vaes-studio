@@ -1,6 +1,6 @@
 // VAES auto update: on open, fetch newer files from GitHub. Never writes into tracker/.
 (function () {
-  var BASE = "https://github.com/VIZZO2011/vaes-studio/raw/refs/heads/main/";
+  var BASE = "https://api.github.com/repos/VIZZO2011/vaes-studio/contents/";
   var fs = window.cep && window.cep.fs;
   if (!fs || !window.__adobe_cep__) return;
   var root = decodeURIComponent(window.__adobe_cep__.getSystemPath("extension"))
@@ -8,7 +8,10 @@
   var B64 = "Base64";
 
   function get(path) {
-    return fetch(BASE + path + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) {
+    return fetch(BASE + path + "?ref=main&t=" + Date.now(), {
+      cache: "no-store",
+      headers: { "Accept": "application/vnd.github.raw" }
+    }).then(function (r) {
       if (!r.ok) throw new Error(path + " " + r.status);
       return r;
     });
