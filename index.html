@@ -47,7 +47,8 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
+    <button class="tab active" data-tab="home" role="tab">Home</button>
+    <button class="tab" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
     <button class="tab" data-tab="beats" role="tab"><i class="tab-ico" aria-hidden="true">&#9835;</i>Auto Beats</button>
     <button class="tab" data-tab="flow" role="tab"><i class="tab-ico" aria-hidden="true">&#8765;</i>Flow</button>
     <button class="tab" data-tab="auto" role="tab"><i class="tab-ico" aria-hidden="true">&#10022;</i>Auto Edit</button>
@@ -63,7 +64,27 @@
       <span class="upd-note">A few seconds &mdash; your After Effects project isn't touched.</span>
     </div>
     <!-- ============ TRACKER ============ -->
-    <section id="tab-tracker" class="tabpane active">
+    <section id="tab-home" class="tabpane active">
+      <div class="hero"><div class="logo"><img src="img/vaes-logo.png" alt="VAES"><span class="shine"></span></div><svg class="pal" viewBox="0 0 240 200" aria-label="VAES mascot">
+<defs><linearGradient id="ch" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#b9bfc9"/><stop offset=".5" stop-color="#3f444e"/><stop offset=".56" stop-color="#f6f8fc"/><stop offset=".8" stop-color="#8b919c"/><stop offset="1" stop-color="#e4e7ee"/></linearGradient></defs>
+<ellipse class="shadow" cx="120" cy="188" rx="46" ry="6" fill="#000" opacity=".5"/>
+<g class="body">
+<path d="M20 118C30 82 210 58 222 92" fill="none" stroke="url(#ch)" stroke-width="4"/>
+<path d="M72 78 58 22 102 52Q120 46 138 52L182 22 168 78Q186 100 180 128Q170 172 120 172T60 128Q54 100 72 78Z" fill="url(#ch)" stroke="#fff" stroke-width="1.5"/>
+<rect x="74" y="84" width="92" height="46" rx="23" fill="#0b0c10" stroke="#fff" stroke-opacity=".5"/>
+<g class="eyes" style="fill:rgb(var(--a-hi))"><rect x="92" y="96" width="14" height="22" rx="7"/><rect x="134" y="96" width="14" height="22" rx="7"/></g>
+<path d="M82 92q14-7 34-5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
+<path d="M222 92C230 122 40 164 20 118" fill="none" stroke="url(#ch)" stroke-width="5"/>
+<circle cx="40" cy="146" r="13" fill="url(#ch)"/>
+<circle class="wave" cx="204" cy="138" r="13" fill="url(#ch)"/>
+</g></svg></div>
+      <div class="menu">
+        <button class="on"><i>&#9678;</i><span>Track a face<small>Pick a layer and click a face</small></span></button>
+        <button><i>&#10022;</i><span>Glow colour<small>Make VAES match your style</small></span></button>
+        <button><i>&#8635;</i><span>Check for updates<small>Get the newest VAES</small></span></button>
+      </div>
+    </section>
+    <section id="tab-tracker" class="tabpane">
       <p class="pane-intro">Click a footage layer in the timeline. Its preview pops up here with a box on each face &mdash; <strong>click a box</strong> to track that person.</p>
 
       <div class="tr-selected" id="tr-selected">
@@ -271,5 +292,6 @@
 
 <script src="js/panel.js"></script>
 <script src="js/updater.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>
