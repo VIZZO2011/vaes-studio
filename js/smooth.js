@@ -21,9 +21,9 @@
       top.push([x, y - w]); bot.unshift([x, y + w]);
     }
     var g = c.createLinearGradient(0, 0, end || 1, 0);
-    g.addColorStop(0, "#4b35ff"); g.addColorStop(.35, "#fff"); g.addColorStop(.75, "#fff"); g.addColorStop(1, "#35e6ff");
+    g.addColorStop(0, "#8c7f78"); g.addColorStop(.35, "#fff"); g.addColorStop(.75, "#fff"); g.addColorStop(1, "#ffd9b8");
     // Glow from three see-through layers: canvas blur is slow.
-    [[3.2, .12, "#3b5bff"], [1.9, .3, "#35b8ff"], [1, 1, g]].forEach(function (l) {
+    [[3.2, .12, "#999"], [1.9, .3, "#ddd"], [1, 1, g]].forEach(function (l) {
       c.globalAlpha = l[1]; c.fillStyle = l[2]; c.beginPath();
       top.concat(bot).forEach(function (q, n) {
         var i = n <= 60 ? n : 121 - n, mid = (top[i][1] + bot[60 - i][1]) / 2;
