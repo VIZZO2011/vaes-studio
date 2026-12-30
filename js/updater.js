@@ -1,6 +1,6 @@
 // VAES auto update: on open, fetch newer files from GitHub. Never writes into tracker/.
 (function () {
-  var BASE = "https://raw.githubusercontent.com/VIZZO2011/vaes-studio/main/";
+  var BASE = "https://github.com/VIZZO2011/vaes-studio/raw/refs/heads/main/";
   var fs = window.cep && window.cep.fs;
   if (!fs || !window.__adobe_cep__) return;
   var root = decodeURIComponent(window.__adobe_cep__.getSystemPath("extension"))
