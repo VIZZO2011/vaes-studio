@@ -29,6 +29,14 @@
       $("count").textContent = /^\d+$/.test(n) ? n + (n === "1" ? " clip selected" : " clips selected") : "Couldn't read your selection.";
     });
   }
+  $("go").onclick = function () {
+    if (!window.cep) return say("Open this inside After Effects.");
+    if (!chosen) return say("Add a style first.");
+    say("Building your edit…"); $("go").disabled = true;
+    jsx("vaesGenerate(" + JSON.stringify(root() + "/styles/" + chosen) + ")", function (res) {
+      $("go").disabled = false; say(res.indexOf("ok:") === 0 ? res.slice(3) : res);
+    });
+  };
   $("add").onclick = function () {
     if (!window.cep) return say("Open this inside After Effects.");
     var r = window.cep.fs.showOpenDialogEx(false, false, "Choose a template project", "", ["aep"]);
