@@ -46,6 +46,8 @@
     <button class="tab active" data-tab="home" role="tab">Home</button>
     <button class="tab" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
     <button class="tab" data-tab="clips" role="tab">Clips</button>
+    <button class="tab" data-tab="captions" role="tab">Captions</button>
+    <button class="tab" data-tab="autoedit" role="tab">Auto Edit</button>
     <button class="tab" data-tab="beats" role="tab"><i class="tab-ico" aria-hidden="true">&#9835;</i>Auto Beats</button>
     <button class="tab" data-tab="flow" role="tab"><i class="tab-ico" aria-hidden="true">&#8765;</i>Flow</button>
     <button class="tab" data-tab="auto" role="tab"><i class="tab-ico" aria-hidden="true">&#10022;</i>Auto Edit</button>
@@ -76,6 +78,23 @@
       <video id="cl-video" controls hidden></video>
       <div id="cl-lib"><button class="forge-button" id="cl-add">Add clips</button><div id="cl-list"></div></div>
       <div id="cl-track" hidden><button class="forge-button" id="cl-long">Add long video</button><div id="cl-people"></div></div>
+    </section>
+    <section id="tab-captions" class="tabpane">
+      <div class="cap-set">
+        <label>Words per caption<select id="cap-words"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></label>
+        <label>Style<select id="cap-style"><option value="clean">White</option><option value="outline">White, black outline</option></select></label>
+      </div>
+      <button class="forge-button" id="cap-generate">Generate (test data)</button>
+      <p class="note" id="cap-msg" role="status"></p>
+      <div id="cap-list"></div>
+      <button class="forge-button" id="cap-add">Add to timeline</button>
+    </section>
+    <section id="tab-autoedit" class="tabpane">
+      <div id="ae-styles"></div>
+      <button class="mini" id="ae-add">Add style from .aep</button>
+      <p id="ae-count">0 clips selected</p>
+      <button class="forge-button" id="ae-go" disabled>Generate edit (next step)</button>
+      <p class="note" id="ae-msg" role="status"></p>
     </section>
     <section id="tab-tracker" class="tabpane">
       <p class="pane-intro">Click a footage layer in the timeline. Its preview pops up here with a box on each face &mdash; <strong>click a box</strong> to track that person.</p>
@@ -289,5 +308,7 @@
 <script src="js/hole.js"></script>
 <script src="js/smooth.js"></script>
 <script src="js/clips.js"></script>
+<script src="js/captions.js"></script>
+<script src="js/autoedit.js"></script>
 </body>
 </html>

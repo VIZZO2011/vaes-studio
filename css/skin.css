@@ -235,3 +235,24 @@ body{background-image:radial-gradient(1px 1px at 20% 30%,#fff9,transparent),radi
 #hm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 #hm-stats div{padding:10px 4px;border-radius:20px;border:1px solid #ffffff30;background:linear-gradient(135deg,#ffffff30,#ffffff08 45%,#ffffff22);box-shadow:inset 1px 1px 1px #ffffffb0,inset -1px -1px 1px #ffffff55}
 #hm-stats b{display:block;font-size:17px;color:#fff}#hm-stats small{font-size:11px;color:#b8bac4}
+/* 1.19.0: Captions tab */
+.tabs .tab[data-tab=captions]{display:flex!important}
+.tabs .tab{font-size:13px!important}
+#tab-captions.active{display:flex;flex-direction:column;gap:10px}
+#tab-captions>*{flex-shrink:0;margin:0}
+.cap-set{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+.cap-set select{display:block;width:100%;margin-top:4px;padding:6px}
+#cap-list>div{display:grid;grid-template-columns:40px 1fr 34px;gap:6px;align-items:center;margin-bottom:6px}
+#cap-list input{min-width:0;padding:7px 9px}
+#tab-captions .forge-button{background:#2f7df6!important;color:#fff!important;box-shadow:0 4px 14px #2f7df655!important}
+/* 1.20.0: Auto Edit tab */
+.tabs .tab[data-tab=autoedit]{display:flex!important;white-space:nowrap}
+.tabs .tab{font-size:12px!important;padding:8px 0}
+#tab-autoedit.active{display:flex;flex-direction:column;gap:10px}
+#tab-autoedit>*{flex-shrink:0;margin:0}
+#ae-styles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#ae-styles p{grid-column:1/-1;margin:0}
+#ae-styles button{min-height:72px;padding:8px;border-radius:14px;border:1px solid #ffffff30;background:#16171c;color:#fff;cursor:pointer;overflow-wrap:anywhere}
+#ae-styles button.on{border-color:#2f7df6;box-shadow:0 0 0 2px #2f7df6,0 0 14px #2f7df688}
+#tab-autoedit #ae-add{background:#2f7df6!important;color:#fff}
+#tab-autoedit .forge-button{background:#2f7df6!important;color:#fff!important}

@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 VERSION_FILE = Path("version.json")
-UPDATEABLE_PREFIXES = ("CSXS/", "img/", "presets/", "fonts/", "css/", "js/", "jsx/", "py/")
+UPDATEABLE_PREFIXES = ("CSXS/", "img/", "presets/", "fonts/", "css/", "styles/", "js/", "jsx/", "py/")
 UPDATEABLE_ROOT_FILES = {"index.html"}
 SAFE_PATH = re.compile(r"[\w .\-/]+\Z")
 
