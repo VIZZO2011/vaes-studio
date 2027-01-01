@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/fresh.css">
 <link rel="stylesheet" href="css/splash.css">
 <link rel="stylesheet" href="css/ping.css">
+<link rel="stylesheet" href="css/mimi.css">
 </head>
 <body>
 <div id="splash"><canvas aria-hidden="true"></canvas><p role="status">Loading...</p></div>
@@ -308,7 +309,10 @@
       <button class="set-close" id="set-close" type="button" title="Close" aria-label="Close settings">&#10005;</button>
     </div>
     <div class="set-body">
-      <section class="set-section">
+      <section class="set-section mi-set">
+        <label class="toggle-row mi-row"><i aria-hidden="true"></i><span>Mimi<small>Jelly cats and dogs</small></span><input type="checkbox" class="switch" id="set-mimi"></label>
+      </section>
+      <section class="set-section set-accent">
         <span class="set-label">Accent colour</span>
         <div class="swatches" id="set-swatches" role="radiogroup" aria-label="Accent colour"></div>
         <label class="swatch-custom">
@@ -350,6 +354,7 @@
     <div class="nv-do"><button class="forge-button" id="newver-go" type="button"><span>Reopen VAES</span></button><button id="newver-later" type="button">Later</button><small>Takes a few seconds. Your project isn't touched.</small></div>
   </div>
 </div>
+<script src="js/mimi.js"></script>
 <script src="js/ping.js"></script>
 <script src="js/panel.js"></script>
 <script src="js/saver.js"></script>

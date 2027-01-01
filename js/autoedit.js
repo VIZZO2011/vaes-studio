@@ -242,16 +242,16 @@
   function view() { var end = (st.song && st.song.b) || audio.duration || SPAN; return Math.max(0, Math.min(audio.currentTime - SPAN * 0.35, Math.max(0, end - SPAN))); }
   function tick() { cancelAnimationFrame(raf); draw(); if (!audio.paused && $("go").offsetParent) raf = requestAnimationFrame(tick); else if (!audio.paused) { audio.pause(); } }
   function fit(c) { var r = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.getAttribute("height"); if (!c._h) c._h = h; if (c.width !== w * r) { c.width = w * r; c.height = c._h * r; c.style.height = c._h + "px"; } var g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, c._h); return { g: g, w: w, h: c._h }; }
-  function draw() {
+  function draw() { var TC = document.body.classList.contains("mimi") ? ["#f4718f", "#cf356044", "#7a2740", "#f28f5c"] : ["#ffb488", "#ffffff66", "#fff", "#e86080"];
     if (!st.song || !$("wave").clientWidth) return;
     var c = fit($("wave")), a = view(), px = c.w / SPAN, x, i, g = c.g, end = st.song.b || audio.duration || 1;
     for (x = 0; x < c.w; x += 3) {
       var t = a + x / px, m = 0; if (wave) for (i = Math.floor(t * wave.rate); i < (t + 3 / px) * wave.rate && i < wave.pk.length; i++) m = Math.max(m, wave.pk[i]);
-      var h = Math.max(1.5, m * (c.h - 22)); g.fillStyle = t < audio.currentTime ? "#ffb488" : "#ffffff66"; g.fillRect(x, (c.h - h) / 2 + 4, 2, h);
+      var h = Math.max(1.5, m * (c.h - 22)); g.fillStyle = t < audio.currentTime ? TC[0] : TC[1]; g.fillRect(x, (c.h - h) / 2 + 4, 2, h);
     }
-    st.marks.forEach(function (t) { var X = (t - a) * px; if (X < -8 || X > c.w + 8) return; g.fillStyle = "#fff"; g.fillRect(X - 0.75, 9, 1.5, c.h - 9); g.beginPath(); g.moveTo(X, 12); g.lineTo(X - 5.5, 5); g.lineTo(X, -2); g.lineTo(X + 5.5, 5); g.fill(); });
-    g.fillStyle = "#e86080"; g.fillRect((audio.currentTime - a) * px - 1, 0, 2, c.h);
-    var o = fit($("map")); g = o.g; g.fillStyle = "#ffffff26"; g.fillRect(0, 7, o.w, 2); g.fillStyle = "#fff"; st.marks.forEach(function (t) { g.fillRect(t / end * o.w, 3, 1, 10); }); g.fillStyle = "#e86080"; g.fillRect(audio.currentTime / end * o.w - 1, 0, 3, 16);
+    st.marks.forEach(function (t) { var X = (t - a) * px; if (X < -8 || X > c.w + 8) return; g.fillStyle = TC[2]; g.fillRect(X - 0.75, 9, 1.5, c.h - 9); g.beginPath(); g.moveTo(X, 12); g.lineTo(X - 5.5, 5); g.lineTo(X, -2); g.lineTo(X + 5.5, 5); g.fill(); });
+    g.fillStyle = TC[3]; g.fillRect((audio.currentTime - a) * px - 1, 0, 2, c.h);
+    var o = fit($("map")); g = o.g; g.fillStyle = TC[1]; g.fillRect(0, 7, o.w, 2); g.fillStyle = TC[2]; st.marks.forEach(function (t) { g.fillRect(t / end * o.w, 3, 1, 10); }); g.fillStyle = TC[3]; g.fillRect(audio.currentTime / end * o.w - 1, 0, 3, 16);
   }
   // Click a mark to remove it, anywhere else to jump there.
   $("wave").onclick = function (e) {
