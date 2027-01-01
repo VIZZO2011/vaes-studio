@@ -23,7 +23,11 @@ function vaesAeComp() {
   for (i = 0; i < spots.length; i++) { m = spots[i]; for (j = 1; m && j <= m.numKeys; j++) out.push("mark|" + m.keyTime(j)); }
   return out.join("\n");
 }
-function vaesAeHave() { var o = []; for (var i = 0; i < app.effects.length; i++) o.push(app.effects[i].matchName); return o.join("\n"); }
+// After Effects builds the whole list of effects again every time app.effects is read, so read it once and remember the names until it closes.
+function vaesAeHave() {
+  if (!$.global.vaesEffectNames) { var all = app.effects, n = all.length, o = [], i; for (i = 0; i < n; i++) o.push(all[i].matchName); all = null; $.global.vaesEffectNames = o.join("\n"); }
+  return $.global.vaesEffectNames;
+}
 
 // Where the person keeps these presets: their User Presets folder, the one for this version of After Effects first.
 function vaesAePresets(names) {

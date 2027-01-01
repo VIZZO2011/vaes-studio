@@ -61,7 +61,8 @@ function vaesStep(name, fn) {
 // Which plugins a look needs but After Effects doesn't have, by name; "" when all are there.
 function vaesMissingPlugins(needs) {
   var have = {}, out = [], i;
-  for (i = 0; i < app.effects.length; i++) have[app.effects[i].matchName] = 1;
+  if (!$.global.vaesEffectNames) { var all = app.effects, many = all.length, names = []; for (i = 0; i < many; i++) names.push(all[i].matchName); all = null; $.global.vaesEffectNames = names.join("\n"); } // once: this list is rebuilt every time it is read
+  var known = $.global.vaesEffectNames.split("\n"); for (i = 0; i < known.length; i++) have[known[i]] = 1;
   for (i = 0; i < needs.length; i++) if (!have[needs[i][0]]) out.push(needs[i][1]);
   return out.join(" and ");
 }
