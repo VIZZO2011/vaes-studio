@@ -6,6 +6,7 @@
 <title>VAES Studio</title>
 <link rel="stylesheet" href="css/panel.css">
 <link rel="stylesheet" href="css/skin.css">
+<link rel="stylesheet" href="css/look.css">
 </head>
 <body>
 <div class="ambient ambient-one"></div>
@@ -63,19 +64,18 @@
     <!-- ============ TRACKER ============ -->
     <section id="tab-home" class="tabpane active">
       <div class="hi"><div><b id="hm-hi"></b><small id="hm-date"></small></div><button id="hm-pfp" title="Change picture" aria-label="Change profile picture">＋</button></div>
-      <div class="orb"><div class="hole"><canvas id="hm-hole" width="340" height="220" aria-hidden="true"></canvas><b id="hm-time">0h 00m</b></div><small>in After Effects today</small><span id="hm-total"></span></div>
-      <div id="hm-week"></div>
+      <div class="orb"><div class="hole"><canvas id="hm-hole" width="340" height="212" aria-hidden="true"></canvas><b id="hm-time">0h 00m</b></div><div class="orb-foot"><small>in After Effects today</small><span id="hm-total"></span></div></div>
+      <div class="days"><h3 id="hm-streak"></h3><div id="hm-week"></div></div>
       <div id="hm-stats"></div>
-      <div class="pill"><i>✦</i><span id="hm-streak"></span></div>
-      <button class="pill" id="hm-go"><i>◎</i><span>Track a face</span><em>›</em></button>
+      <button class="forge-button" id="hm-go" type="button"><span>Track a face</span></button>
       <p class="note" id="hm-msg" role="status"></p>
     </section>
     <section id="tab-clips" class="tabpane">
       <div class="cl-switch"><button id="cl-tab-lib" class="on">My clips</button><button id="cl-tab-track">Track then clip</button></div>
       <p class="note" id="cl-msg" role="status"></p>
       <video id="cl-video" controls hidden></video>
-      <div id="cl-lib"><button class="forge-button" id="cl-add">Add clips</button><div id="cl-list"></div></div>
-      <div id="cl-track" hidden><button class="forge-button" id="cl-long">Add long video</button><div id="cl-people"></div></div>
+      <div id="cl-lib"><button class="forge-button" id="cl-add"><span>Add clips</span></button><div id="cl-list"></div></div>
+      <div id="cl-track" hidden><div class="cl-how"><b>Cut out one person</b><p>Add a long video and click a face. VAES cuts every scene they're in, tracks them and saves the clips.</p></div><button class="forge-button" id="cl-long"><span>Add long video</span></button><div id="cl-people"></div></div>
     </section>
     <section id="tab-captions" class="tabpane">
       <div class="cap-stage" aria-hidden="true"><b id="cap-sample"></b></div>
@@ -124,11 +124,11 @@
       </div>
       <p class="note" id="tr-hint"></p>
       <div class="stage">
-        <img src="img/vaes-logo.png" alt="VAES">
+        <canvas id="tr-mesh" aria-hidden="true"></canvas>
         <ol>
-          <li>Click a video layer in your timeline</li>
-          <li>Click the box on the face you want</li>
-          <li>VAES tracks it and adds a null to your comp</li>
+          <li>Click a video layer</li>
+          <li>Click the face you want</li>
+          <li>VAES tracks it and adds a null</li>
         </ol>
       </div>
     </section>
@@ -264,6 +264,7 @@
 <script src="js/updater.js"></script>
 <script src="js/home.js"></script>
 <script src="js/hole.js"></script>
+<script src="js/mesh.js"></script>
 <script src="js/smooth.js"></script>
 <script src="js/clips.js"></script>
 <script src="js/captions.js"></script>

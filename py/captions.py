@@ -4,6 +4,7 @@ import json, os, subprocess, sys
 from pathlib import Path
 media, out, begin, finish = sys.argv[1], Path(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4])
 base = out.parent; boot = base / "boot"; env = base / "whisper-env"; win = os.name == "nt"
+SETUP, AUDIO = "2", "av==18.0.0"  # raise SETUP whenever the installed parts change
 
 def save(**d):
     tmp = out.with_suffix(".tmp"); tmp.write_text(json.dumps(d))
@@ -22,6 +23,9 @@ def run(step, *cmd):
 try:
     if "--run" in sys.argv:
         save(state="run", message="Loading the speech model. The first time it downloads")
+        import av
+        real_open = av.open  # PyAV 19 dropped an option that faster-whisper 1.2.1 still passes
+        av.open = lambda *a, metadata_errors=None, **k: real_open(*a, **k)
         from faster_whisper import WhisperModel
         from faster_whisper.audio import decode_audio
         model = WhisperModel("small", device="cpu", compute_type="int8", download_root=str(base / "models"))
@@ -36,13 +40,17 @@ try:
         save(state="done", words=words)
     else:
         ready = env / "ready"
+        if ready.exists() and ready.read_text().strip() != SETUP:  # set up by an older VAES: swap the one broken part
+            save(state="run", message="Fixing the speech tool, one time only")
+            try: run("Repair", exe(boot, "uv"), "pip", "install", "--python", exe(env, "python"), AUDIO); ready.write_text(SETUP)
+            except Exception: pass  # offline: the stand-in above still lets it listen
         if not ready.exists():
             first = "Setting up, first time only"
             save(state="run", message=first + " (1 of 4)"); run("Setup step 1", sys.executable, "-m", "venv", boot)
             save(state="run", message=first + " (2 of 4)"); run("Setup step 2", exe(boot, "python"), "-m", "pip", "install", "uv")
             save(state="run", message=first + " (3 of 4)"); run("Setup step 3", exe(boot, "uv"), "venv", "--clear", "--python", "3.12", env)
-            save(state="run", message=first + " (4 of 4)"); run("Setup step 4", exe(boot, "uv"), "pip", "install", "--python", exe(env, "python"), "faster-whisper")
-            ready.write_text("ok")
+            save(state="run", message=first + " (4 of 4)"); run("Setup step 4", exe(boot, "uv"), "pip", "install", "--python", exe(env, "python"), "faster-whisper==1.2.1", AUDIO)
+            ready.write_text(SETUP)
         run("Listening", exe(env, "python"), __file__, media, out, begin, finish, "--run")
 except Exception as e:
     save(state="error", message=str(e) or type(e).__name__)

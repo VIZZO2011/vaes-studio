@@ -54,14 +54,38 @@ def next_patch(version: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
-def next_release_version(current: str) -> str:
+def version_tuple(version: str) -> tuple[int, int, int]:
+    parts = version.split(".")
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        raise ValueError(f"Unsupported version format: {version}")
+    return tuple(map(int, parts))
+
+
+def previous_feed_version(before: str, fallback: str) -> str:
+    if not before or set(before) == {"0"}:
+        return fallback
+    try:
+        raw = subprocess.run(
+            ["git", "show", f"{before}:version.json"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        return str(json.loads(raw)["version"])
+    except (subprocess.CalledProcessError, KeyError, json.JSONDecodeError):
+        return fallback
+
+
+def next_release_version(current: str, previous: str) -> str:
+    if version_tuple(current) > version_tuple(previous):
+        return current
     manifest = Path("CSXS/manifest.xml")
     if manifest.is_file():
         text = manifest.read_text(encoding="utf-8")
         match = re.search(r'ExtensionBundleVersion="(\d+\.\d+\.\d+)"', text)
         if match:
             candidate = match.group(1)
-            if tuple(map(int, candidate.split("."))) > tuple(map(int, current.split("."))):
+            if version_tuple(candidate) > version_tuple(current):
                 return candidate
     return next_patch(current)
 
@@ -72,6 +96,7 @@ def main() -> int:
 
     before, after = sys.argv[1:]
     feed = json.loads(VERSION_FILE.read_text(encoding="utf-8"))
+    previous = previous_feed_version(before, str(feed["version"]))
     changed = changed_paths(before, after)
 
     files = {
@@ -89,7 +114,7 @@ def main() -> int:
         print("No extension files changed; update feed is unchanged.")
         return 0
 
-    feed["version"] = next_release_version(str(feed["version"]))
+    feed["version"] = next_release_version(str(feed["version"]), previous)
     feed["files"] = sorted(files)
     VERSION_FILE.write_text(
         json.dumps(feed, separators=(",", ":"), ensure_ascii=False) + "\n",

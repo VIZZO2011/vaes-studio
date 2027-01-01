@@ -60,4 +60,5 @@
   $("go").onclick = function () { document.querySelector('.tab[data-tab="tracker"]').click(); };
   window.vaesHome = function (d) { data = d; render(); picture(); }; // for previews
   render(); picture(); setInterval(tick, 30000); window.addEventListener("beforeunload", tick);
+  document.querySelectorAll(".tab").forEach(function (t) { t.addEventListener("click", function () { document.body.setAttribute("data-at", t.getAttribute("data-tab")); }); });
 })();

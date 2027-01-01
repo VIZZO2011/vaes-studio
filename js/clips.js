@@ -40,7 +40,7 @@
     var b = document.createElement("button"); b.className = "mini"; b.textContent = text; b.onclick = fn; parent.appendChild(b); return b;
   }
   function show() {
-    var list = $("list"); list.innerHTML = lib.length ? "" : "<p>No clips yet.</p>";
+    var list = $("list"); list.innerHTML = lib.length ? "" : "<p class=\"cl-empty\"><b>No clips yet</b>Add some and they stay here, even if you delete the originals.</p>";
     lib.forEach(function (c, i) {
       var card = document.createElement("div"), img = document.createElement(c.img ? "img" : "i"), label = document.createElement("span");
       if (c.img) img.src = c.img;
