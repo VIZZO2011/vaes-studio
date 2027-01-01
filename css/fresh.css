@@ -109,3 +109,4 @@ body[data-at=tracker]::before,body[data-at=clips]::before,body[data-at=captions]
 
 @media (max-height:500px){.tabs .tab svg{display:none}.tabs .tab{padding:8px 3px!important}}
 @media (max-width:315px){.tabs .tab{font-size:10.5px!important}.tabs{margin-left:8px!important;margin-right:8px!important}}
+.set-row{font-size:15px;color:var(--ink)}#set-every{display:grid}#set-every button{font-size:13px;padding:0 2px;border:0;cursor:pointer}.set-section .note{margin:0;font-size:12.5px;line-height:1.45}

@@ -96,7 +96,7 @@
   }
   function load() {
     styles(); style = null; $("fx").innerHTML = ""; ready();
-    if (!st.on) return;
+    if (!st.on || !host) return;
     var me = st.on, turn = ++wanted; $("fx").appendChild(el("p", "note", "Reading the effects…"));
     var P = packOf(me);
     Promise.all([P ? unpack(P) : bytes(me), have || jsx("vaesAeHave()").then(function (r) { have = {}; r.split("\n").forEach(function (m) { have[m] = 1; }); return have; }), P ? [] : presets()]).then(function (r) {
@@ -332,5 +332,5 @@
   });
   Array.prototype.forEach.call(document.querySelectorAll(".tab:not([data-tab=auto])"), function (b) { b.addEventListener("click", function () { audio.pause(); roll(false); }); });
   if (cep) { cep.fs.makedir(dir); var r = cep.fs.readFile(dir + "/auto.json"); if (!r.err) try { var o = JSON.parse(r.data); for (var k in o) st[k] = o[k]; } catch (e) {} st.last = 0; }
-  window.vaesAuto = { st: st, show: function () { clips(); opts(); music(); load(); } };
+  window.vaesAuto = { st: st, busy: function () { return busy; }, show: function () { clips(); opts(); music(); load(); } };
 })();

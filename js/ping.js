@@ -14,20 +14,20 @@
       setTimeout(function () { A.close(); }, 1600);
     } catch (e) {}
   }
-  function hide() { clearTimeout(timer); box.classList.remove("in"); box.setAttribute("aria-hidden", "true"); $("more").setAttribute("aria-expanded", "false"); $("notes").classList.remove("open"); now = null; }
+  function hide(kept) { var gone = now && kept !== true && now.away; clearTimeout(timer); box.classList.remove("in"); box.setAttribute("aria-hidden", "true"); $("more").setAttribute("aria-expanded", "false"); $("notes").classList.remove("open"); now = null; if (gone) gone(); }
   // p: {kind: "update"|"ok"|"info"|"bad", title, text, notes, button, action}
   function show(p) {
     if (document.body.classList.contains("splashing")) { waiting = setTimeout(function () { show(p); }, 400); return; }
-    clearTimeout(waiting); clearTimeout(timer); now = p;
+    clearTimeout(waiting); clearTimeout(timer); if (now && now !== p && now.away) now.away(); now = p;
     box.className = p.kind; $("title").textContent = p.title; $("text").textContent = p.text || "";
     var list = $("notes").firstElementChild, notes = (p.notes || []).filter(function (n) { return typeof n === "string"; }).slice(0, 8); list.innerHTML = "";
     notes.forEach(function (n) { var li = document.createElement("li"); li.textContent = n; list.appendChild(li); });
-    $("more").hidden = !notes.length; $("go").hidden = !p.button; $("go").textContent = p.button || ""; $("row").hidden = !p.button && !notes.length;
+    $("more").hidden = !notes.length; $("go").hidden = !p.button; $("go").textContent = p.button || ""; $("other").hidden = !p.other; $("other").textContent = p.other || ""; $("row").hidden = !p.button && !notes.length;
     void box.offsetWidth; box.classList.add("in"); box.setAttribute("aria-hidden", "false");
-    if (p.kind !== "update") timer = setTimeout(hide, p.kind === "ok" ? 4200 : 9000);
+    if (p.kind !== "update" && !p.stay) timer = setTimeout(hide, p.kind === "ok" ? 4200 : 9000);
   }
-  $("go").onclick = function () { var a = now && now.action; hide(); if (a) a(); };
-  $("x").onclick = hide; $("more").onclick = function () { var o = !$("notes").classList.contains("open"); $("notes").classList.toggle("open", o); this.setAttribute("aria-expanded", o); };
+  $("go").onclick = function () { var a = now && now.action; hide(true); if (a) a(); };
+  $("other").onclick = $("x").onclick = function () { hide(); }; $("more").onclick = function () { var o = !$("notes").classList.contains("open"); $("notes").classList.toggle("open", o); this.setAttribute("aria-expanded", o); };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && now) hide(); });
 
   // A new version takes over the whole panel: it opens out of the version number and folds back into it on "Later".
@@ -50,7 +50,7 @@
     current: function (v) { show({ kind: "ok", title: "You're up to date", text: "Version " + v }); },
     failed: function (m) { show({ kind: "bad", title: "Couldn't check for updates", text: /fetch|network/i.test(m) ? "Check your internet, then try again." : m, button: "Try again", action: reload }); },
     version: function (v) { if (now) return hide(); if (this.again) return this.again(); show({ kind: "info", title: "VAES " + v, text: "See if there's anything newer.", button: "Check", action: reload }); },
-    again: null, show: show, hide: hide
+    again: null, show: show, hide: function () { hide(); }, busy: function () { return !!now || opened(); }
   };
   var box2 = document.getElementById("set-ping"); if (box2) { box2.checked = sound(); box2.onchange = function () { try { localStorage.setItem(KEY, this.checked ? "on" : "off"); } catch (e) {} if (this.checked) chime(); }; document.getElementById("set-reset").addEventListener("click", function () { box2.checked = true; try { localStorage.removeItem(KEY); } catch (e) {} }); }
 })();
