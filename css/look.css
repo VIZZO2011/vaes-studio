@@ -132,3 +132,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #cl-list img,#cl-list video{display:block;width:100%;height:auto!important;aspect-ratio:1;object-fit:contain!important;background:#050607;transition:transform .5s}
 #cl-video{width:auto!important;max-width:100%;max-height:min(60vh,420px)!important;margin:0 auto!important;object-fit:contain}
 #cl-people img{object-fit:cover}
+/* 1.28.2 */
+.cap-blur{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 4px;color:var(--ink);font-size:15px;cursor:pointer}
+.cap-blur small{display:block;margin-top:3px;font-size:12px}
+.cap-blur input{-webkit-appearance:none;appearance:none;flex:none;width:46px;height:26px;margin:0;border-radius:13px;background:#1a1b1f;border:1px solid var(--line);position:relative;cursor:pointer;transition:background .2s}
+.cap-blur input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--chrome);transition:transform .2s}
+.cap-blur input:checked{background:linear-gradient(90deg,var(--rose),var(--peach))}
+.cap-blur input:checked::after{transform:translateX(20px)}
+.cap-stage{height:clamp(160px,28vh,250px)!important}

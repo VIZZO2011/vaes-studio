@@ -47,18 +47,65 @@
     var caps = group(heard);
     // Hold each caption into the gap after it, so the outro plays after the words are said.
     caps.forEach(function (c, i) { c.end = Math.max(c.end, Math.min(c.end + 0.9, caps[i + 1] ? caps[i + 1].start : Infinity, src.to)); });
-    var data = JSON.stringify({ comp: src.comp, root: sys("extension"), index: src.index, layerId: src.layerId, name: src.name, captions: caps })
-      .replace(/[\u007f-\uffff]/g, function (ch) { return "\\u" + ("000" + ch.charCodeAt(0).toString(16)).slice(-4); });
-    bar(100); say("Building " + caps.length + " captions. After Effects may freeze for a moment.");
-    setTimeout(function () {
-      jsx("vaesAddCaptions(" + data + ")", function (r) {
-        if (r.indexOf("ok:") !== 0) return end(r, true);
-        var p = r.slice(3).split("|");
-        if (p[1]) return end("Added " + p[0] + " captions, but without the last step: it needs " + p[1] + ", which I can't find in After Effects.", true);
-        end("Added " + p[0] + " captions to your clip.");
-      });
-    }, 80);
+    build(src, caps);
   }
+  // ---- building: one step at a time, each written down first, so a crash leaves a note of where it was ----
+  var LOG = function () { return sys("userData") + "/VAES/captions-log.json"; }, SET = function () { return sys("userData") + "/VAES/captions-settings.json"; };
+  var NAMES = { text: "adding the text", animate: "animating the text", a: "the first compose", p2: "adding text 2", b: "the second compose", p3: "adding the shake and blur", show: "showing the finished caption" };
+  function note(d) { d.at = new Date().toISOString(); cep.fs.writeFile(LOG(), JSON.stringify(d)); }
+  function code(v) { return JSON.stringify(v).replace(/[\u007f-\uffff]/g, function (ch) { return "\\u" + ("000" + ch.charCodeAt(0).toString(16)).slice(-4); }); }
+  function build(src, caps) {
+    var blur = $("blur").checked, todo = [], made = 0, missing = "", size = "";
+    bar(0); $("go").firstChild.textContent = "Building…";
+    caps.forEach(function (q, i) {
+      var n = i + 1;
+      todo.push(["text", n, "vaesCapText(" + n + "," + code({ text: q.text, start: q.start, end: q.end }) + ")"], ["animate", n, "vaesCapAnimate(" + n + ")"],
+        ["a", n, "vaesCapCompose(" + n + ",'a')"], ["p2", n, "vaesCapPreset(" + n + ",2)"], ["b", n, "vaesCapCompose(" + n + ",'b')"]);
+      if (blur) todo.push(["p3", n, "vaesCapPreset(" + n + ",3)"]);
+    });
+    function stop(why, step) {
+      host.evalScript("vaesCapEnd()", function () { note({ state: "failed", step: step, why: why }); end("Captions stopped while " + (NAMES[step] || "starting") + ": " + why, true); });
+    }
+    function next(i) {
+      if (i >= todo.length) {
+        note({ state: "working", step: "show", blur: blur, size: size });
+        return host.evalScript("vaesCapEnd()", function () {
+          setTimeout(function () { host.evalScript("1", function () { // it answered, so the finished caption is on screen and fine
+            note({ state: "done", captions: caps.length, blur: blur, size: size });
+            end("Added " + caps.length + (caps.length === 1 ? " caption" : " captions") + " to your clip." + (missing ? " I left out the shake and blur: it needs " + missing + "." : ""));
+          }); }, 2500);
+        });
+      }
+      var t = todo[i];
+      note({ state: "working", step: t[0], caption: t[1], of: caps.length, blur: blur, size: size });
+      say("Caption " + t[1] + " of " + caps.length + ": " + NAMES[t[0]]); bar(Math.round(100 * i / todo.length));
+      host.evalScript(t[2], function (r) {
+        if (r.indexOf("ok|") !== 0) return stop(/^EvalScript error/.test(r) ? "After Effects couldn't run that step" : r, t[0]);
+        setTimeout(function () { next(i + 1); }, 90); // let After Effects breathe
+      });
+    }
+    note({ state: "working", step: "start", blur: blur });
+    jsx("vaesCapBegin(" + code({ comp: src.comp, root: sys("extension"), index: src.index, layerId: src.layerId, name: src.name }) + ")", function (r) {
+      if (r.indexOf("ok|") !== 0) return stop(r, "start");
+      var p = r.split("|"); size = p[2];
+      if (blur && p[1]) { missing = p[1]; blur = false; todo = todo.filter(function (t) { return t[0] !== "p3"; }); }
+      next(0);
+    });
+  }
+  // After a crash: say where it happened and switch off the part that did it.
+  function afterCrash() {
+    var set = {}, log = {};
+    try { set = JSON.parse(cep.fs.readFile(SET()).data); } catch (e) {}
+    try { log = JSON.parse(cep.fs.readFile(LOG()).data); } catch (e) {}
+    $("blur").checked = set.blur !== false;
+    if (log.state !== "working") return;
+    jsx("vaesPause(false)", function () {}); // in case only the panel was closed
+    var plugin = log.step === "p3" || (log.step === "show" && log.blur);
+    if (plugin) { $("blur").checked = false; cep.fs.writeFile(SET(), '{"blur":false}'); }
+    say("After Effects closed last time while " + (NAMES[log.step] || "starting") + (plugin ? ", so I've switched Shake and blur off." : ". Tell Claude this message."), true);
+    log.state = "crashed"; cep.fs.writeFile(CRASH(), JSON.stringify(log)); cep.fs.writeFile(LOG(), JSON.stringify(log));
+  }
+  function CRASH() { return sys("userData") + "/VAES/captions-last-crash.json"; }
   function listen(src) {
     var dir = sys("userData") + "/VAES", out = dir + "/captions.json", py = pythons()[0];
     if (!py) return end("Captions needs Python. Press Set up Tracker on the Tracker tab, then try again.", true);
@@ -89,6 +136,8 @@
   $("remove").onclick = function () { if (host) jsx("vaesRemoveCaptions()", function (r) { say(r.replace(/^ok:/, ""), r.indexOf("ok:") !== 0); }); };
   document.querySelector('.tab[data-tab="captions"]').addEventListener("click", function () { if (host) jsx("1", function () { setTimeout(look, 50); }); });
   setInterval(look, 1000); // only asks After Effects while this tab is showing
+  $("blur").onchange = function () { if (cep) cep.fs.writeFile(SET(), JSON.stringify({ blur: this.checked })); };
+  if (cep && host) afterCrash();
   // Live sample of The Classic: words appear, letters leave left to right, spacing slowly opens.
   var lines = ["this is the classic", "every word you say", "right on your clip"], at = 0;
   function sample() {
