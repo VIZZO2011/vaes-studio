@@ -3,7 +3,7 @@
   var $ = function (id) { return document.getElementById("au-" + id); };
   if (!$("go")) return;
   var cep = window.cep, host = window.__adobe_cep__, audio = $("audio"), hearing = null, busy = false, style = null, have = null, wave = null, wanted = 0;
-  var st = { styles: [], on: "", off: {}, clips: [], song: null, marks: [], intro: false, loop: true, amount: 1, size: "1080x1080", last: 0 };
+  var st = { styles: [], on: "", off: {}, clips: [], song: null, marks: [], intro: false, loop: true, twice: null, take: 0, amount: 1, size: "1080x1080", last: 0 };
   function sys(k) { return decodeURIComponent(host.getSystemPath(k)).replace(/^file:\/+(?=[A-Za-z]:)/, "").replace(/^file:\/\//, ""); }
   var dir = host ? sys("userData") + "/VAES" : "", tmp = dir + "/auto", raf = 0;
   function say(t, bad) { $("msg").textContent = t || ""; $("msg").className = "note" + (bad ? " bad" : ""); }
@@ -192,7 +192,7 @@
         if (p[0] === "song") song = { file: un(p[1]), at: +p[2], a: p[3] - p[2], b: p[4] - p[2], name: un(p[5]) };
         if (p[0] === "mark") marks.push(+p[1]);
       });
-      if (got.length) st.clips = got;
+      if (got.length) { st.clips = got; st.take = 0; }
       if (song) { st.song = song; marks = marks.map(function (t) { return t - song.at; }); got.forEach(function (c) { c.at -= song.at; c.end -= song.at; }); } else if (marks.length) st.song = null;
       if (!marks.length && got.length > 2 && got.every(function (c, i) { return !i || c.at > got[i - 1].at + 0.05; })) marks = got.slice(1).map(function (c) { return c.at; }); // no beat marks: the cuts are the beats
       if (marks.length) st.marks = marks.sort(function (x, y) { return x - y; });
@@ -270,19 +270,23 @@
   audio.onseeked = draw; window.addEventListener("resize", draw);
 
   // ---- layout and building ----
+  // Play the clips a second time? Yes by itself for a short edit when there's song left over, like in the projects, until the switch is touched.
+  var whole = null;
+  function twice() { return !!whole && whole.room && (st.twice === null ? whole.once - (st.intro ? 1 : 0) <= 10 : st.twice); }
   function opts() {
-    $("intro").checked = st.intro; $("loop").checked = st.loop;
+    $("intro").checked = st.intro; $("loop").checked = st.loop; $("twice").checked = twice(); $("twice").disabled = !whole || !whole.room;
     Array.prototype.forEach.call($("amount").children, function (b) { var y = +b.getAttribute("data-v") === st.amount; b.className = y ? "on" : ""; b.setAttribute("aria-pressed", y); });
     var any = false; Array.prototype.forEach.call($("size").children, function (b) { var y = b.getAttribute("data-v") === st.size; any = any || y; b.className = y ? "on" : ""; b.setAttribute("aria-pressed", y); });
     if (!any && !/^\d+x\d+$/.test(st.size)) st.size = "1080x1080";
   }
-  $("intro").onchange = function () { st.intro = this.checked; save(); ready(); }; $("loop").onchange = function () { st.loop = this.checked; save(); ready(); };
+  $("intro").onchange = function () { st.intro = this.checked; save(); ready(); }; $("loop").onchange = function () { st.loop = this.checked; save(); ready(); }; $("twice").onchange = function () { st.twice = this.checked; save(); ready(); };
   $("amount").onclick = function (e) { var v = e.target.getAttribute("data-v"); if (v !== null) { st.amount = +v; save(); opts(); } };
   $("size").onclick = function (e) { var v = e.target.getAttribute("data-v"); if (v) { st.size = v; save(); opts(); } };
   function clock(t) { t = Math.max(0, t); return Math.floor(t / 60) + ":" + ("0" + Math.floor(t % 60)).slice(-2); }
   function ready() {
-    var R = st.marks.length ? window.VaesPlan.range(st.marks, st.song && st.song.b ? st.song : null, st.intro, st.clips) : null, miss = [];
-    $("count").textContent = R ? st.marks.length + (st.marks.length === 1 ? " beat mark" : " beat marks") + ". The edit will be " + (R.cuts.length - 1) + " parts, " + (st.song ? clock(R.start) + " to " + clock(R.start + R.len) + " of the song." : R.len.toFixed(1) + " seconds long.") + (wave && wave.small && style && style.pack ? " The dots are small beats I heard. Flashes go on those." : "")
+    var sg = st.song && st.song.b ? st.song : null, R = whole = st.marks.length ? window.VaesPlan.range(st.marks, sg, st.intro, st.clips) : null, miss = [];
+    if (twice()) R = window.VaesPlan.range(st.marks, sg, st.intro, st.clips, true); opts();
+    $("count").textContent = R ? st.marks.length + (st.marks.length === 1 ? " beat mark" : " beat marks") + ". The edit will be " + (R.cuts.length - 1) + " parts" + (R.twice ? " (your clips twice)" : "") + ", " + (st.song ? clock(R.start) + " to " + clock(R.start + R.len) + " of the song." : R.len.toFixed(1) + " seconds long.") + (wave && wave.small && style && style.pack ? " The dots are small beats I heard. Flashes go on those." : "")
       : st.song ? "Press Play, then tap along with the button or the B key. Each tap is a cut." : "Add a song and tap the beats, or mark them in your comp and press “Use my open comp”.";
     if (!style) miss.push("a style"); if (!st.clips.length) miss.push("clips"); if (!R) miss.push("beat marks");
     var turn = false; [!!style, !!st.clips.length, !!R, !miss.length].forEach(function (ok, i) { var s = $("s" + (i + 1)); s.classList.toggle("done", ok); s.classList.toggle("next", !ok && !turn && i < 3); if (!ok) turn = true; });
@@ -303,7 +307,7 @@
     bar(3, "Planning…"); if (window.vaesPull) window.vaesPull.start();
     var size = st.size.split("x"), song = st.song && st.song.b ? st.song : null, plan, n = 0, made = [], lost = {}, root = 0, comp = 0;
     try {
-      plan = window.VaesPlan[style.pack ? "recipe" : "make"]({ pack: style.pack, fades: style.pack && !isOff("flash:Dips to black", {}), dark: style.pack && !isOff("flash:Black flickers", {}), white: style.pack && !isOff("flash:White flashes", {}), small: song && wave ? wave.small : null, parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
+      plan = window.VaesPlan[style.pack ? "recipe" : "make"]({ pack: style.pack, fades: style.pack && !isOff("flash:Dips to black", {}), dark: style.pack && !isOff("flash:Black flickers", {}), white: style.pack && !isOff("flash:White flashes", {}), small: song && wave ? wave.small : null, parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, twice: twice(), take: st.take || 0, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
     } catch (e) { return done("I couldn't plan that edit: " + e.message, true); }
     // A preset file for each effect, timed to its beat.
     function file(x) { var p = tmp + "/" + (n++) + ".ffx", u = window.VaesAep.preset(style.file, x.e, x.squeeze, x.at); if (cep.fs.writeFile(p, b64(u), "Base64").err) throw new Error("I couldn't write to " + tmp); made.push(p); return [p, window.VaesAep.starts(u)]; }
@@ -321,7 +325,7 @@
       parts: plan.parts.map(function (s) { return { name: s.name, a: s.a, b: s.b, file: s.file, label: st.clips[s.clip] ? st.clips[s.clip].name : "", start: s.start, from: s.from, to: s.to, intro: s.intro, kept: !!s.kept, loop: s.loop, seam: s.seam, fade: s.fade || "" }; }) };
     bar(6, "Cutting to the beat…");
     jsx("vaesAeStart(" + code(send) + ")").then(function (r) {
-      var p = r.split("|"); if (p[0] !== "ok") throw new Error(r); comp = +p[1]; root = +p[2]; st.last = root; save();
+      var p = r.split("|"); if (p[0] !== "ok") throw new Error(r); comp = +p[1]; root = +p[2]; st.last = root; st.take = (st.take || 0) + 1; save();
       var step = Promise.resolve();
       plan.parts.forEach(function (s, i) { step = step.then(function () { bar(8 + (plan.over ? 62 : 84) * i / plan.parts.length, "Effects " + (i + 1) + " of " + plan.parts.length); if (s.fx.length) return put(i, s.fx, s.tile, s.name, s.tileAt, s.raw); }); });
       var SAY = { "SHAKE": "Shaking the cuts…", "TIME SLICE": "Slicing…", "HANDHELD SHAKE": "Handheld shake…", "MOVES": "Zooms and slides…", "GHOST ZOOM": "Ghost zooms…", "JAWS TEXTURE": "Jaws texture…", "EDGE RAYS": "Edge rays…", "GLITCH": "Glitching…", "BLACK FLICKERS": "Flickers…", "WHITE FLASH": "Flashes…" };

@@ -37,7 +37,7 @@ body[data-at=auto]::before{transform:translate3d(8%,1%,0)}
 #au-hit.pop{animation:au-pop .18s ease-out}@keyframes au-pop{0%{transform:scale(.95);filter:brightness(1.5)}100%{transform:none}}
 .calm #au-hit.pop{animation:none}
 .au-tap .mini{padding:6px 10px!important}
-.au-two{grid-template-columns:1fr 1fr!important}
+.au-two{grid-template-columns:1fr 1fr!important}.au-two .au-wide{grid-column:1/-1;justify-content:space-between}.au-two input:disabled{opacity:.35;cursor:default}
 .au-three{grid-template-columns:repeat(3,1fr)}.au-four{grid-template-columns:repeat(4,1fr)}
 #au-go{margin-top:6px}#au-go:disabled{background:linear-gradient(90deg,#ffffff00 var(--done,0%),#1a1b1f 0),var(--horizon)!important}
 #au-go:disabled>span{color:#d6d5d9!important}

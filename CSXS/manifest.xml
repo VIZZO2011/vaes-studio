@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.vaes.studio" ExtensionBundleVersion="1.43.1">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.vaes.studio" ExtensionBundleVersion="1.44.0">
   <ExtensionList>
-    <Extension Id="com.vaes.studio.panel" Version="1.43.1"/>
+    <Extension Id="com.vaes.studio.panel" Version="1.44.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
