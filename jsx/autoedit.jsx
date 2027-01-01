@@ -34,12 +34,13 @@ function vaesAeComp() {
         if (s instanceof CompItem) {
           if (depth < 4 && !l.timeRemapEnabled && Math.abs(l.stretch - 100) < 0.01 && vaesAeRow(s)) { scan(s, off + l.startTime, a - l.startTime, b - l.startTime, depth + 1); continue; }
           m = l.timeRemapEnabled ? [0, s.duration] : [Math.max(0, (a - l.startTime) * r), Math.min(s.duration, (b - l.startTime) * r)]; f = vaesAeFace(s, m[0], 0) || ["", 0];
-          clips.push({ at: a + off, t: ["clip", vaesAeQ("comp:" + s.id), m[0], m[1], vaesAeQ(s.name), vaesAeQ(f[0]), f[1]].join("|") });
+          clips.push({ at: a + off, t: ["clip", vaesAeQ("comp:" + s.id), m[0], m[1], vaesAeQ(s.name), vaesAeQ(f[0]), f[1], a + off, b + off].join("|") });
         } else {
           var still = s.mainSource.isStill, whole = l.timeRemapEnabled || still;
-          clips.push({ at: a + off, t: ["clip", vaesAeQ(s.file.fsName), whole ? 0 : Math.max(0, (a - l.startTime) * r), still ? 0 : whole ? s.duration : Math.min(s.duration, (b - l.startTime) * r), vaesAeQ(s.name)].join("|") });
+          clips.push({ at: a + off, t: ["clip", vaesAeQ(s.file.fsName), whole ? 0 : Math.max(0, (a - l.startTime) * r), still ? 0 : whole ? s.duration : Math.min(s.duration, (b - l.startTime) * r), vaesAeQ(s.name), "", 0, a + off, b + off].join("|") });
         }
-      } else if (s instanceof FootageItem && s.file && !s.hasVideo && s.hasAudio && l.audioEnabled && !song) song = { l: l, off: off, a: a, b: b };
+      } else if (s instanceof FootageItem && s.file && s.hasAudio && l.audioEnabled && (!s.hasVideo || !l.enabled) && !song) // a song, or a video with its eye off that's only there for the sound
+        song = { l: l, off: off, a: a, b: b };
     }
   })(c, 0, 0, c.duration, 0);
   clips.sort(function (a, b) { return a.at - b.at; }); for (i = 0; i < clips.length; i++) out.push(clips[i].t);
@@ -88,11 +89,16 @@ function vaesAeStart(p) {
     if (p.song) { l = main.layers.add(vaesAeImport(p.song.file, bin)); l.name = "Song"; l.startTime = -p.song.at; l.label = 11; if (l.hasVideo) l.enabled = false; }
     for (i = 0; i < p.parts.length; i++) {
       s = p.parts[i];
-      var src = vaesAeImport(s.file, bin, s.label), still = !(src instanceof CompItem) && src.mainSource.isStill, len = T(s.b) - T(s.a), room = Math.max(len * 2.5, len + 0.5), c = P.items.addComp(s.name, p.w, p.h, 1, room, p.fps), t = -s.from, span = still ? 0 : (s.to || src.duration) - s.start;
+      var src = vaesAeImport(s.file, bin, s.label), still = !(src instanceof CompItem) && src.mainSource.isStill, len = T(s.b) - T(s.a), room = Math.max(len * 2.5, len + 0.5), c = P.items.addComp(s.name, p.w, p.h, 1, room, p.fps), t = -s.from, keep = s.kept && !still, span = still ? 0 : (s.to || src.duration) - s.start;
       c.parentFolder = pre;
       do { // repeat the clip if the beat is longer than it
         l = c.layers.add(src); var k = Math.max(p.w / src.width, p.h / src.height) * 100;
         vaesAeTr(l, "Scale").setValue([k, k, 100]); if (l.hasAudio) l.audioEnabled = false;
+        if (keep) { // the clip carries on past its cut, then holds its last frame: it never jumps back to its start
+          l.startTime = t;
+          if (t + src.duration < room) { var tr, e = 1 / p.fps; l.timeRemapEnabled = true; tr = l.property("ADBE Time Remapping"); tr.setValueAtTime(t + src.duration - e, src.duration - e); tr.removeKey(tr.numKeys); l.outPoint = room; } else l.outPoint = room;
+          break;
+        }
         if (still || span < 0.1) { l.inPoint = 0; l.outPoint = room; break; }
         l.startTime = t;
         if (t + s.from > 0.001) l.inPoint = t + s.start;
@@ -102,9 +108,6 @@ function vaesAeStart(p) {
       l = main.layers.add(c); l.name = s.name; l.startTime = T(s.a); l.inPoint = T(s.a); l.outPoint = T(s.b); l.label = s.intro ? 9 : s.loop ? 14 : 8; l.motionBlur = true; l.comment = "VAES beat " + i;
       if (l.hasAudio) l.audioEnabled = false;
       if (s.fade) vaesAeFade(l, T(s.a), T(s.b), s.fade);
-      if (s.intro) { // the movement is a preset, this is only the fade from black
-        if (!s.seam) vaesAeTr(l, "Opacity").setValuesAtTimes([T(s.a), T(s.a) + Math.min(0.6, len / 2)], [0, 100]);
-      }
     }
     for (i = 0; i < p.marks.length; i++) if (p.marks[i] >= 0 && p.marks[i] < main.duration) main.markerProperty.setValueAtTime(T(p.marks[i]), new MarkerValue(""));
     main.openInViewer(); main.time = 0;
@@ -116,6 +119,7 @@ function vaesAeStart(p) {
 // Fades with the project's own curves. Speeds are per second, so they stretch with the beat.
 function vaesAeFade(l, a, b, kind, m) {
   var d = b - a, o = vaesAeTr(l, "Opacity"), ks = { "out": [[a, 100, 0, 16.7, -0.9, 69.4], [b, 0, -400, 20.4, 0, 16.7]], "in": [[a, 0, 0, 33.3, 443, 18.2], [b, 100, 1.4, 66.9, 0, 33.3]] }[kind];
+  if (kind === "intro") ks = [[a, 0, 0, 33.3, -31.5, 3.8], [(a + b) / 2, 100, 12.1, 90.2, -20.6, 90.2], [b, 20, -5031, 0.6, 0, 16.7]]; // "vaes fade intro": up from black, then dimming before the first hit
   if (kind === "slice") ks = [[a, 0, 0, 16.7, 55.7, 33.5], [m, 100, 4.8, 100, -26, 79.2], [b, 0, -66.8, 55.5, 0, 16.7]];
   if (kind === "ghost") ks = [[a, 100, 0, 11.6, -82320, 0.1], [b, 0, -8.5, 11.6, 0, 16.7]];
   var i, k; for (i = 0; i < ks.length; i++) o.setValueAtTime(ks[i][0], ks[i][1]);

@@ -61,7 +61,7 @@
         if (!parts[type]) list.push(parts[type] = { type: type, list: [], len: 1 }); parts[type].list.push(e);
       }); }
       function also(type, name) { if (!parts[type]) list.push(parts[type] = { type: type, list: [], len: 1 }); parts[type].list.push({ match: "ADBE Opacity", name: name, kind: "fade" }); }
-      add(K.zooms, "move", "S_BlurMoCurves zooms"); add(K.seams.map(function (x) { return x.out; }), "move", "S_BlurMoCurves slides", K.seams.map(function (x) { return x["in"]; }));
+      add(K.zooms, "move", "S_BlurMoCurves zooms"); add(K.seams.map(function (x) { return x.out; }), "move", "S_BlurMoCurves slides", K.seams.map(function (x) { return x["in"]; })); if (K.open) add([K.open], "move", "Intro zoom out");
       add([K.warp[1]], "extra", "Twist warp", [K.warp[0]]); add([K.ghost[0]], "extra", "Ghost zoom", [K.ghost[1]]); add([K.box[0]], "extra", "Floating box", K.box.slice(1));
       add([K.start.fx].concat(K.hits.map(function (h) { return h[0].fx; })), "shake", "Shake on each cut", [K.end.fx, K.hitTile].concat(K.hits.filter(function (h) { return h[1]; }).map(function (h) { return h[1].fx; }))); add([K.hand[0]], "shake", "Handheld shake", K.hand.slice(1));
       add(K.slices, "flash", "S_TimeSlice"); add([K.rays[0]], "flash", "S_EdgeRays", [K.rays[1]]); also("flash", "Dips to black"); also("flash", "Black flickers"); also("flash", "White flashes");
@@ -188,16 +188,17 @@
       r.split("\n").forEach(function (line) {
         var p = line.split("|");
         if (p[0] === "comp") { var s = p[1] + "x" + p[2]; st.fps = +p[3]; st.size = s; }
-        if (p[0] === "clip") got.push({ file: un(p[1]), a: +p[2], b: +p[3], name: un(p[4]), pic: p[5] ? un(p[5]) : "", picAt: +p[6] || 0 });
+        if (p[0] === "clip") got.push({ file: un(p[1]), a: +p[2], b: +p[3], name: un(p[4]), pic: p[5] ? un(p[5]) : "", picAt: +p[6] || 0, at: +p[7], end: +p[8] });
         if (p[0] === "song") song = { file: un(p[1]), at: +p[2], a: p[3] - p[2], b: p[4] - p[2], name: un(p[5]) };
         if (p[0] === "mark") marks.push(+p[1]);
       });
       if (got.length) st.clips = got;
-      if (song) { st.song = song; marks = marks.map(function (t) { return t - song.at; }); } else if (marks.length) st.song = null;
+      if (song) { st.song = song; marks = marks.map(function (t) { return t - song.at; }); got.forEach(function (c) { c.at -= song.at; c.end -= song.at; }); } else if (marks.length) st.song = null;
+      if (!marks.length && got.length > 2 && got.every(function (c, i) { return !i || c.at > got[i - 1].at + 0.05; })) marks = got.slice(1).map(function (c) { return c.at; }); // no beat marks: the cuts are the beats
       if (marks.length) st.marks = marks.sort(function (x, y) { return x - y; });
       save(); clips(); opts(); music(); ready();
       if (!got.length) return say("I couldn't find any clips in that comp. Open the one with your clips in it, then press this again.", true);
-      say("Found " + got.length + (got.length === 1 ? " clip, " : " clips, ") + (song ? "a song and " : "no song and ") + marks.length + " beat marks.");
+      say("Found " + got.length + (got.length === 1 ? " clip, " : " clips, ") + (song ? "a song and " : "no song and ") + marks.length + " beat marks." + (st.marks.length && window.VaesPlan.range(st.marks, null, false, st.clips).kept ? " Your clips stay where you put them." : ""));
     });
   };
 
@@ -280,7 +281,7 @@
   $("size").onclick = function (e) { var v = e.target.getAttribute("data-v"); if (v) { st.size = v; save(); opts(); } };
   function clock(t) { t = Math.max(0, t); return Math.floor(t / 60) + ":" + ("0" + Math.floor(t % 60)).slice(-2); }
   function ready() {
-    var R = st.marks.length ? window.VaesPlan.range(st.marks, st.song && st.song.b ? st.song : null, st.intro) : null, miss = [];
+    var R = st.marks.length ? window.VaesPlan.range(st.marks, st.song && st.song.b ? st.song : null, st.intro, st.clips) : null, miss = [];
     $("count").textContent = R ? st.marks.length + (st.marks.length === 1 ? " beat mark" : " beat marks") + ". The edit will be " + (R.cuts.length - 1) + " parts, " + (st.song ? clock(R.start) + " to " + clock(R.start + R.len) + " of the song." : R.len.toFixed(1) + " seconds long.") + (wave && wave.small && style && style.pack ? " The dots are small beats I heard. Flashes go on those." : "")
       : st.song ? "Press Play, then tap along with the button or the B key. Each tap is a cut." : "Add a song and tap the beats, or mark them in your comp and press “Use my open comp”.";
     if (!style) miss.push("a style"); if (!st.clips.length) miss.push("clips"); if (!R) miss.push("beat marks");
@@ -317,7 +318,7 @@
     }
     cep.fs.makedir(tmp); st.count = (st.count || 0) + 1;
     var send = { name: "VAES edit " + st.count, w: +size[0], h: +size[1], fps: st.fps || 60, len: plan.len, song: song ? { file: song.file, at: plan.start } : null, marks: plan.marks,
-      parts: plan.parts.map(function (s) { return { name: s.name, a: s.a, b: s.b, file: s.file, label: st.clips[s.clip] ? st.clips[s.clip].name : "", start: s.start, from: s.from, to: s.to, intro: s.intro, loop: s.loop, seam: s.seam, fade: s.fade || "" }; }) };
+      parts: plan.parts.map(function (s) { return { name: s.name, a: s.a, b: s.b, file: s.file, label: st.clips[s.clip] ? st.clips[s.clip].name : "", start: s.start, from: s.from, to: s.to, intro: s.intro, kept: !!s.kept, loop: s.loop, seam: s.seam, fade: s.fade || "" }; }) };
     bar(6, "Cutting to the beat…");
     jsx("vaesAeStart(" + code(send) + ")").then(function (r) {
       var p = r.split("|"); if (p[0] !== "ok") throw new Error(r); comp = +p[1]; root = +p[2]; st.last = root; save();
