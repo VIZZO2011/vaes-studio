@@ -256,3 +256,12 @@ body{background-image:radial-gradient(1px 1px at 20% 30%,#fff9,transparent),radi
 #ae-styles button.on{border-color:#2f7df6;box-shadow:0 0 0 2px #2f7df6,0 0 14px #2f7df688}
 #tab-autoedit #ae-add{background:#2f7df6!important;color:#fff}
 #tab-autoedit .forge-button{background:#2f7df6!important;color:#fff!important}
+/* 1.24.0: moving previews on built-in style cards */
+#ae-styles button[data-look]{min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;overflow:hidden}
+#ae-styles button[data-look]::before{content:"";width:80%;height:48px;border-radius:8px;background:linear-gradient(135deg,#fff,#8a8f9c 45%,#23252d);animation:lk-zoom 1.4s ease-out infinite}
+#ae-styles button[data-look=slide]::before{animation-name:lk-slide}
+#ae-styles button[data-look=smooth]::before{animation-name:lk-smooth}
+@keyframes lk-zoom{0%{transform:scale(1.5)}35%,100%{transform:scale(1)}}
+@keyframes lk-slide{0%{transform:translateX(90%);filter:blur(3px)}35%,100%{transform:none;filter:none}}
+@keyframes lk-smooth{0%{filter:blur(6px);transform:scale(1)}35%{filter:none}100%{transform:scale(1.15)}}
+.calm #ae-styles button::before{animation:none}

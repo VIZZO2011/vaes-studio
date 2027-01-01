@@ -13,11 +13,15 @@
   function cards() {
     var box = $("styles"), r = window.cep.fs.readdir(root() + "/styles");
     var files = (r.err ? [] : r.data).filter(function (f) { return /\.aep$/i.test(f); }).sort();
-    box.innerHTML = files.length ? "" : "<p>No styles yet. Add one from an .aep project.</p>";
-    if (files.indexOf(chosen) < 0) chosen = files[0] || "";
+    box.innerHTML = "";
+    var built = ["builtin:zoom", "builtin:slide", "builtin:smooth"];
+    files = built.concat(files);
+    if (files.indexOf(chosen) < 0) chosen = built[0];
     files.forEach(function (f) {
       var b = document.createElement("button");
-      b.textContent = f.replace(/\.aep$/i, "");
+      var key = f.indexOf("builtin:") === 0 ? f.slice(8) : "";
+      b.textContent = key ? "VAES " + key : f.replace(/\.aep$/i, "");
+      if (key) b.setAttribute("data-look", key);
       b.className = f === chosen ? "on" : ""; b.setAttribute("aria-pressed", f === chosen);
       b.onclick = function () { chosen = f; cards(); };
       box.appendChild(b);
@@ -34,10 +38,13 @@
     if (!window.cep) return say("Open this inside After Effects.");
     if (!chosen) return say("Add a style first.");
     say("Building your edit…"); $("go").disabled = true;
+    var done = function (res) { $("go").disabled = false; say(res.indexOf("ok:") === 0 ? res.slice(3) : res); };
+    if (chosen.indexOf("builtin:") === 0) return jsx("vaesBuiltIn(" + [JSON.stringify(chosen.slice(8)), $("intro").checked, $("loop").checked, $("shake").checked, $("flash").checked, $("colour").checked].join(",") + ")", done);
     jsx("vaesGenerate(" + JSON.stringify(root() + "/styles/" + chosen) + "," + $("intro").checked + "," + $("loop").checked + ")", function (res) {
       $("go").disabled = false; say(res.indexOf("ok:") === 0 ? res.slice(3) : res);
     });
   };
+  $("remove").onclick = function () { if (window.cep) jsx("vaesRemove()", function (res) { say(res.replace(/^ok:/, "")); }); };
   $("add").onclick = function () {
     if (!window.cep) return say("Open this inside After Effects.");
     var r = window.cep.fs.showOpenDialogEx(false, false, "Choose a template project", "", ["aep"]);
