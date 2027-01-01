@@ -82,7 +82,7 @@
   setTimeout(function () {
     trace(); draw(0);
     (function loop(t) {
-      if (t && cv.offsetParent && t - last > 40 && !document.body.classList.contains("calm")) { last = t; draw(t); }
+      if (t && cv.offsetParent && t - last > 40 && !/\b(calm|rest)\b/.test(document.body.className)) { last = t; draw(t); }
       requestAnimationFrame(loop);
     })(0);
   }, 30);

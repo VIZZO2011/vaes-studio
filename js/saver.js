@@ -1,7 +1,7 @@
 // Reminds you to save, and looks after the project when After Effects freezes.
 (function () {
   var cep = window.cep, host = window.__adobe_cep__, $ = function (id) { return document.getElementById(id); }, KEY = "vaes.saver", ping = window.vaesPing;
-  var st = { every: 10, rescue: true, was: null, seen: 0 };
+  var st = { every: 10, rescue: true, was: null, seen: 0, told: 0 };
   try { var o = JSON.parse(localStorage.getItem(KEY) || "{}"); for (var k in st) if (o[k] !== undefined) st[k] = o[k]; } catch (e) {}
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   function face() {
@@ -11,13 +11,13 @@
   $("set-every").onclick = function (e) { var v = e.target.getAttribute("data-v"); if (v === null) return; st.every = +v; since = 0; if (asking) ping.hide(); keep(); face(); };
   $("set-rescue").onchange = function () { st.rescue = this.checked; keep(); auto(); };
   $("set-reset").addEventListener("click", function () { st.every = 10; if (!st.rescue) { st.rescue = true; auto(); } keep(); face(); });
-  var since = 0, next = 0, asking = false, saving = false, dirs = [], started = 0, good = 0, slow = Date.now();
+  var since = 0, next = 0, asking = false, saving = false, easy = window.vaesEasy || {}, dirs = [], started = 0, good = 0, slow = Date.now();
   face();
   if (!cep || !host) { window.vaesSaver = { st: st }; return; }
   function sys(k) { return decodeURIComponent(host.getSystemPath(k)).replace(/^file:\/+(?=[A-Za-z]:)/, "").replace(/^file:\/\//, ""); }
   var dir = sys("userData") + "/VAES/rescue"; cep.fs.makedir(sys("userData") + "/VAES"); cep.fs.makedir(dir);
   function code(v) { return JSON.stringify(v).replace(/[\u007f-\uffff]/g, function (c) { return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4); }); }
-  function jsx(call, done) { host.evalScript("$.evalFile(" + code(sys("extension") + "/jsx/saver.jsx") + "); " + call, done); }
+  function jsx(call, done) { easy.last = call.split("(")[0] + " at " + new Date().toTimeString().slice(0, 8); host.evalScript("$.evalFile(" + code(sys("extension") + "/jsx/saver.jsx") + "); " + call, done); }
   function name(p) { return p.split(/[\\/]/).pop().replace(/\.aepx?$/i, ""); }
   // After Effects' own copies: every 3 minutes while this is on, and back to your setting when it's off.
   function auto() {
@@ -27,7 +27,7 @@
       dirs = p[2] ? [decodeURIComponent(p[2])] : []; keep(); tell();
     });
   }
-  function tell() { cep.fs.writeFile(dir + "/ctl.json", JSON.stringify({ rescue: st.rescue, dirs: dirs, n: Date.now() })); }
+  function tell() { cep.fs.writeFile(dir + "/ctl.json", JSON.stringify({ rescue: st.rescue, dirs: dirs, n: Date.now(), last: easy.last || "", tab: (document.querySelector(".tab.active") || { getAttribute: function () { return ""; } }).getAttribute("data-tab") })); }
   function save(after) {
     if (saving) return; saving = true;
     jsx("vaesSaverSave(" + (after ? "true" : "false") + "," + code(dir) + ")", function (r) {
@@ -60,6 +60,13 @@
     // No helper, or a window title it can't read: ask After Effects itself, but rarely, so it never gets in the way.
     if (t - slow > 60000 && t - good > 20000 || s && s.title === false && t - slow > 60000) { slow = t; jsx("vaesSaverState()", function (q) { var p = String(q).split("|"); if (p.length === 2) look({ dirty: p[0] === "1", path: decodeURIComponent(p[1]) }); }); }
   }
-  auto(); tick(); setInterval(tick, 3000);
+  // If After Effects crashed last time, say so once, with what Windows said about it.
+  function crashed() {
+    var r = cep.fs.readFile(dir + "/history.json"), l = [], e; if (r.err) return; try { l = JSON.parse(r.data); } catch (x) { return; }
+    e = l.filter(function (x) { return x.what === "crash"; }).pop(); if (!e || e.t === st.told || Date.now() - e.t > 86400000) return;
+    st.told = e.t; keep(); var ram = e.free < 1.5 ? " Your PC was nearly out of memory." : "";
+    ping.show({ kind: "info", title: "After Effects crashed last time", text: "It had been open for " + (e.mins < 2 ? "a minute" : e.mins + " minutes") + "." + ram + " I've kept a note of it, so tell Claude to read it." });
+  }
+  auto(); tick(); setInterval(tick, 3000); setTimeout(crashed, 6000);
   window.vaesSaver = { st: st, look: look, save: save };
 })();

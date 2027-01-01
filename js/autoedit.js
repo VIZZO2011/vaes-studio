@@ -2,7 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById("au-" + id); };
   if (!$("go")) return;
-  var cep = window.cep, host = window.__adobe_cep__, audio = $("audio"), busy = false, style = null, have = null, wave = null, wanted = 0;
+  var cep = window.cep, host = window.__adobe_cep__, audio = $("audio"), hearing = null, busy = false, style = null, have = null, wave = null, wanted = 0;
   var st = { styles: [], on: "", off: {}, clips: [], song: null, marks: [], intro: false, loop: true, amount: 1, size: "1080x1080", last: 0 };
   function sys(k) { return decodeURIComponent(host.getSystemPath(k)).replace(/^file:\/+(?=[A-Za-z]:)/, "").replace(/^file:\/\//, ""); }
   var dir = host ? sys("userData") + "/VAES" : "", tmp = dir + "/auto", raf = 0;
@@ -208,14 +208,14 @@
     st.song = { file: r.data[0], a: 0, b: 0, name: base(r.data[0]) }; st.marks = []; save(); music(); ready();
   };
   function music() {
-    wave = null; audio.pause(); $("beats").hidden = !st.song; $("song").textContent = st.song ? "Change song" : "Add song";
+    wave = null; hearing = null; audio.pause(); $("beats").hidden = !st.song; $("song").textContent = st.song ? "Change song" : "Add song";
     if (!st.song) return draw();
     var me = st.song; audio.src = url(me.file); audio.onloadedmetadata = function () { if (!me.b && isFinite(audio.duration)) { me.b = audio.duration; save(); ready(); } audio.currentTime = me.a || 0; draw(); };
-    bytes(me.file).then(function (b) { var C = window.AudioContext || window.webkitAudioContext, c = new C(); return c.decodeAudioData(b).then(function (x) { c.close(); return x; }); }).then(function (buf) {
+    hearing = bytes(me.file).then(function (b) { var C = window.AudioContext || window.webkitAudioContext, c = new C(); return c.decodeAudioData(b).then(function (x) { c.close(); return x; }); }).then(function (buf) {
       if (st.song !== me) return;
       var d = buf.getChannelData(0), hop = Math.round(buf.sampleRate / 200), n = Math.floor(d.length / hop), pk = new Float32Array(n), hit = new Float32Array(n), i, j, last = 0;
       for (i = 0; i < n; i++) { var m = 0, e = 0; for (j = 0; j < hop; j++) { var s = d[i * hop + j]; if (s < 0) s = -s; if (s > m) m = s; e += s * s; } pk[i] = m; e = Math.log(1 + 400 * e / hop); hit[i] = Math.max(0, e - last); last = e; }
-      wave = { pk: pk, hit: hit, rate: buf.sampleRate / hop }; if (!me.b) me.b = buf.duration; draw(); ready();
+      wave = { pk: pk, hit: hit, rate: buf.sampleRate / hop, small: window.vaesListen(d, buf.sampleRate) }; if (!me.b) me.b = buf.duration; draw(); ready();
     }).catch(function () { draw(); });
     draw();
   }
@@ -254,6 +254,7 @@
       var t = a + x / px, m = 0; if (wave) for (i = Math.floor(t * wave.rate); i < (t + 3 / px) * wave.rate && i < wave.pk.length; i++) m = Math.max(m, wave.pk[i]);
       var h = Math.max(1.5, m * (c.h - 22)); g.fillStyle = t < audio.currentTime ? TC[0] : TC[1]; g.fillRect(x, (c.h - h) / 2 + 4, 2, h);
     }
+    if (wave && wave.small) { g.fillStyle = TC[0]; wave.small.forEach(function (b) { var X = (b.t - a) * px, s = 1.1 + 1.7 * b.s; if (X < -4 || X > c.w + 4 || st.marks.some(function (m) { return Math.abs(m - b.t) < 0.075; })) return; g.globalAlpha = 0.45 + 0.55 * b.s; g.beginPath(); g.arc(X, c.h - 4, s, 0, 7); g.fill(); }); g.globalAlpha = 1; }
     st.marks.forEach(function (t) { var X = (t - a) * px; if (X < -8 || X > c.w + 8) return; g.fillStyle = TC[2]; g.fillRect(X - 0.75, 9, 1.5, c.h - 9); g.beginPath(); g.moveTo(X, 12); g.lineTo(X - 5.5, 5); g.lineTo(X, -2); g.lineTo(X + 5.5, 5); g.fill(); });
     g.fillStyle = TC[3]; g.fillRect((audio.currentTime - a) * px - 1, 0, 2, c.h);
     var o = fit($("map")); g = o.g; g.fillStyle = TC[1]; g.fillRect(0, 7, o.w, 2); g.fillStyle = TC[2]; st.marks.forEach(function (t) { g.fillRect(t / end * o.w, 3, 1, 10); }); g.fillStyle = TC[3]; g.fillRect(audio.currentTime / end * o.w - 1, 0, 3, 16);
@@ -279,7 +280,7 @@
   function clock(t) { t = Math.max(0, t); return Math.floor(t / 60) + ":" + ("0" + Math.floor(t % 60)).slice(-2); }
   function ready() {
     var R = st.marks.length ? window.VaesPlan.range(st.marks, st.song && st.song.b ? st.song : null, st.intro) : null, miss = [];
-    $("count").textContent = R ? st.marks.length + (st.marks.length === 1 ? " beat mark" : " beat marks") + ". The edit will be " + (R.cuts.length - 1) + " parts, " + (st.song ? clock(R.start) + " to " + clock(R.start + R.len) + " of the song." : R.len.toFixed(1) + " seconds long.")
+    $("count").textContent = R ? st.marks.length + (st.marks.length === 1 ? " beat mark" : " beat marks") + ". The edit will be " + (R.cuts.length - 1) + " parts, " + (st.song ? clock(R.start) + " to " + clock(R.start + R.len) + " of the song." : R.len.toFixed(1) + " seconds long.") + (wave && wave.small && style && style.pack ? " The dots are small beats I heard. Flashes go on those." : "")
       : st.song ? "Press Play, then tap along with the button or the B key. Each tap is a cut." : "Add a song and tap the beats, or mark them in your comp and press “Use my open comp”.";
     if (!style) miss.push("a style"); if (!st.clips.length) miss.push("clips"); if (!R) miss.push("beat marks");
     var turn = false; [!!style, !!st.clips.length, !!R, !miss.length].forEach(function (ok, i) { var s = $("s" + (i + 1)); s.classList.toggle("done", ok); s.classList.toggle("next", !ok && !turn && i < 3); if (!ok) turn = true; });
@@ -293,10 +294,14 @@
   function done(t, bad) { busy = false; bar(0, ""); opts(); say(t, bad); ready(); }
   $("go").onclick = function () {
     if (busy || !host) return;
-    busy = true; $("go").disabled = true; audio.pause(); say(""); bar(3, "Planning…");
+    busy = true; $("go").disabled = true; audio.pause(); say("");
+    if (hearing && !wave) { bar(2, "Listening to the song…"); var once = false, go = function () { if (!once) { once = true; build(); } }; hearing.then(go, go); setTimeout(go, 20000); } else build();
+  };
+  function build() {
+    bar(3, "Planning…");
     var size = st.size.split("x"), song = st.song && st.song.b ? st.song : null, plan, n = 0, made = [], lost = {}, root = 0, comp = 0;
     try {
-      plan = window.VaesPlan[style.pack ? "recipe" : "make"]({ pack: style.pack, fades: style.pack && !isOff("flash:Dips to black", {}), dark: style.pack && !isOff("flash:Black flickers", {}), white: style.pack && !isOff("flash:White flashes", {}), parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
+      plan = window.VaesPlan[style.pack ? "recipe" : "make"]({ pack: style.pack, fades: style.pack && !isOff("flash:Dips to black", {}), dark: style.pack && !isOff("flash:Black flickers", {}), white: style.pack && !isOff("flash:White flashes", {}), small: song && wave ? wave.small : null, parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
     } catch (e) { return done("I couldn't plan that edit: " + e.message, true); }
     // A preset file for each effect, timed to its beat.
     function file(x) { var p = tmp + "/" + (n++) + ".ffx", u = window.VaesAep.preset(style.file, x.e, x.squeeze, x.at); if (cep.fs.writeFile(p, b64(u), "Base64").err) throw new Error("I couldn't write to " + tmp); made.push(p); return [p, window.VaesAep.starts(u)]; }

@@ -35,5 +35,5 @@
     c.globalAlpha = 1;
   }
   window.vaesStreak = draw; // used to record previews
-  (function loop(ms) { draw(ms || 0); requestAnimationFrame(loop); })();
+  (function loop(ms) { if (!document.body.classList.contains("rest")) draw(ms || 0); requestAnimationFrame(loop); })();
 })();

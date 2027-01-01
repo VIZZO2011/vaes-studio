@@ -120,3 +120,7 @@ body[data-at=tracker]::before,body[data-at=clips]::before,body[data-at=captions]
 #hm-space .note{margin:-3px 0 0;font-size:12.5px;line-height:1.45}.blind .sp-top,.blind #sp-bar{display:none}
 /* only the page inside scrolls, never the panel itself */
 html,body,#app{overflow:clip!important}
+
+/* resting: you are working in After Effects, so nothing here moves */
+body.rest *:not(.keep),body.rest *::before,body.rest *::after{animation-play-state:paused!important}
+body.rest .mu-eq i{animation-play-state:running!important}

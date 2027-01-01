@@ -10,7 +10,7 @@
   // Show which layer is clicked; the button only works once there is one with sound.
   function look() {
     if (!host || busy || !$("pick").offsetParent) return;
-    host.evalScript("vaesCapSig()+'|'+vaesCaptionPick()", function (r) {
+    window.vaesEasy.ask("vaesCapSig()+'|'+vaesCaptionPick()", function (r) {
       if (busy) return;
       var cutAt = r.indexOf("|"), sig = r.slice(0, cutAt); r = r.slice(cutAt + 1);
       if (/^(ok|no)\|/.test(r) && sig !== seen && !(document.activeElement && $("words").contains(document.activeElement))) { seen = sig; list(); }

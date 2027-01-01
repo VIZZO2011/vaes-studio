@@ -78,6 +78,7 @@ def windows():
     k.OpenProcess.restype = k.CreateMutexW.restype = W.HANDLE
     k.QueryFullProcessImageNameW.argtypes = [W.HANDLE, W.DWORD, W.LPWSTR, C.POINTER(W.DWORD)]
     k.CloseHandle.argtypes = [W.HANDLE]; k.TerminateProcess.argtypes = [W.HANDLE, W.UINT]; k.WaitForSingleObject.argtypes = [W.HANDLE, W.DWORD]
+    k.GetExitCodeProcess.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]; k.K32GetProcessMemoryInfo.argtypes = [W.HANDLE, C.c_void_p, W.DWORD]
     k.GetProcessTimes.argtypes = [W.HANDLE] + [C.POINTER(W.FILETIME)] * 4
     u.IsHungAppWindow.argtypes = [W.HWND]; u.GetWindowRect.argtypes = [W.HWND, C.POINTER(W.RECT)]
     u.SendMessageTimeoutW.argtypes = [W.HWND, W.UINT, W.WPARAM, W.LPARAM, W.UINT, W.UINT, C.POINTER(C.c_size_t)]
@@ -105,6 +106,21 @@ def windows():
             u.EnumWindows(each, 0); hits.sort(key=lambda x: x[0]); return hits[0][1:] if hits else None
         def stuck(self, h):
             r = C.c_size_t(); return bool(u.IsHungAppWindow(h)) or not u.SendMessageTimeoutW(h, 0, 0, 0, 2, 2000, C.byref(r))
+        def hold(self, pid): return k.OpenProcess(0x101000, False, pid)  # only to read how it ended
+        def ended(self, h):
+            """The exit code, or None while it's still running"""
+            c = W.DWORD()
+            if not h or k.WaitForSingleObject(h, 0) != 0 or not k.GetExitCodeProcess(h, C.byref(c)): return None
+            return c.value
+        def memory(self, pid):
+            """GB used by After Effects, and GB the PC still has to give"""
+            class P(C.Structure): _fields_ = [("cb", W.DWORD), ("faults", W.DWORD)] + [(n, C.c_size_t) for n in ("peak", "set", "a", "b", "c", "d", "page", "peakpage", "private")]
+            class M(C.Structure): _fields_ = [("n", W.DWORD), ("load", W.DWORD)] + [(n, C.c_ulonglong) for n in ("total", "free", "ctotal", "cfree", "vt", "vf", "x")]
+            p, m = P(), M(); p.cb = C.sizeof(p); m.n = C.sizeof(m); h = k.OpenProcess(0x1000, False, pid); used = 0
+            if h:
+                if k.K32GetProcessMemoryInfo(h, C.byref(p), p.cb): used = p.private
+                k.CloseHandle(h)
+            k.GlobalMemoryStatusEx(C.byref(m)); return round(used / 2**30, 2), round(min(m.free, m.cfree) / 2**30, 2)
         def alive(self, pid): return os.path.basename(self.exe(pid)).lower() == "afterfx.exe"
         def close(self, pid):
             h = k.OpenProcess(0x100001, False, pid)
@@ -117,6 +133,19 @@ def windows():
             except Exception: pass
         def box(self, text): return u.MessageBoxW(None, text, "VAES", 0x40034) == 6  # yes/no, warning, always on top
     return Win()
+
+def safe(f):
+    """The diary is a bonus: if Windows says no, everything else carries on."""
+    try: return f()
+    except Exception: return None
+def remember(what, **more):
+    """A short diary of freezes and crashes, so the cause can be found afterwards."""
+    f = os.path.join(HERE, "history.json"); l = read(f); l = l if isinstance(l, list) else []
+    try: write(f, (l + [dict({"what": what, "t": int(time.time() * 1000), "when": time.strftime("%d %b %H:%M:%S")}, **more)])[-60:])
+    except OSError: pass
+def ending(code):
+    """What an exit code means. Windows uses the top range for real crashes."""
+    return "closed" if code == 0 else "crash" if code >= 0x80000000 else "killed" if code == 1 else "ended"
 
 class Card:
     """The window that appears over a frozen After Effects."""
@@ -168,16 +197,23 @@ def main():
             except OSError: pass
     if not w.only(): return
     watch, card, no_card, sent, sent_at, lost, back_at, froze, grace = Watch(), None, False, None, 0, 0, 0, 0, 0
-    path = unsaved = sure = None; stage = ""
+    path = unsaved = sure = None; stage = ""; held = proc = hang = 0; facts = {}
     while True:
         now = time.time(); ctl = read(CTL) or {}; hit = w.find()
         try: panel = now - os.stat(CTL).st_mtime < 45
         except OSError: panel = False
         if not hit:
-            lost += 1
-            if lost > 5: break  # After Effects was closed
+            lost += 1; code = safe(lambda: w.ended(proc)) if proc else None
+            if code is not None: remember(ending(code), code="0x%08X" % code, **facts); break
+            if lost > (60 if proc else 5): break  # After Effects was closed
             time.sleep(1); continue
         lost = 0; h, pid, title = hit; stuck = w.stuck(h)
+        if pid != held: held, proc = pid, safe(lambda: w.hold(pid))
+        if stuck and not hang: hang = now
+        elif hang and not stuck:
+            if now - hang > 5: remember("freeze", secs=int(now - hang), **facts)
+            hang = 0
+        used, free = safe(lambda: w.memory(pid)) or (0, 99); facts = {"project": path or "", "unsaved": bool(unsaved), "mins": int((now - w.started(pid)) / 60), "gb": used, "free": free, "frozen": bool(hang), "tab": ctl.get("tab", ""), "last": ctl.get("last", "")}
         if not stuck: path, unsaved = parse(title)
         elif not path: stuck = False  # still starting up
         if not panel and not stuck and not watch.hung and now > grace: break  # the panel was closed

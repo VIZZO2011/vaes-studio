@@ -5,7 +5,7 @@
 
   function csEval(script, cb) {
     if (window.__adobe_cep__ && window.__adobe_cep__.evalScript) {
-      window.__adobe_cep__.evalScript(script, cb || function () {});
+      window.vaesEasy.ask(script, cb || function () {}); // background questions never pile up
     } else {
       // Outside AE (e.g. plain browser preview) there is no host; fail soft.
       if (cb) cb('{"ok":false,"error":"Not running inside After Effects."}');

@@ -125,7 +125,7 @@
     if (P[0].intro && n > 1 && P[1].fade === "in") P[1].fade = "";
     // The special effects: each one lands once in every 8 cuts, on a different clip each time.
     var can = P.map(function (s, k) { return k; }).filter(function (k) { return !P[k].intro && !P[k].loop; }); if (!can.length) can = [n - 1];
-    var S = calm ? 12 : wild ? 5 : 8, late = [], dark = [], at;
+    var small = o.small && o.small.length > 2 ? o.small.map(function (b) { return { t: b.t - p.start, s: b.s }; }).filter(function (b) { return b.t > 0 && b.t < p.len; }) : null, S = calm ? 12 : wild ? 5 : 8, late = [], dark = [], at;
     function near(a, L) { return Math.min(p.len, a + L); }
     for (at = 0; at < can.length; at += S) {
       var here = can.slice(at, at + S); if (at && here.length < 3) break;
@@ -139,12 +139,27 @@
         if (kind === "jaws" && ok(K.jaws[1]) && ok(K.jaws[2])) peak("JAWS TEXTURE", K.jaws, 0.5417, 0.75, 1.533, function (v) { v.how = "solid"; v.must = v.fx.map(function (y, t) { return t; }).filter(function (t) { return v.fx[t].e === E[K.jaws[1]] || v.fx[t].e === E[K.jaws[2]]; }); });
         if (kind === "rays" && ok(K.rays[0])) peak("EDGE RAYS", K.rays, 0.5333, 0.4833, 1.1167);
         if (kind === "glitch" && ok(K.glitch)) peak("GLITCH", [K.glitch], 0.55, 0.3333, 0.6667);
-        if (kind === "white" && o.white) { x = spot.filter(function (t) { return t > 0; }); if (x.length) late.push({ kind: "white", name: "WHITE FLASH", a: P[x[j % x.length]].a, fx: [] }); }
+        if (kind === "white" && o.white && !small) { x = spot.filter(function (t) { return t > 0; }); if (x.length) late.push({ kind: "white", name: "WHITE FLASH", a: P[x[j % x.length]].a, fx: [] }); }
       });
+      if (small) continue;
       // Black flickers: a burst of four at the start of some clips, and single ones in between.
       var burst = shuffle(here, r).slice(0, calm ? 1 : wild ? 3 : 2), j;
       burst.forEach(function (k) { for (j = 0; j < 4; j++) if (1 / 60 + j / 15 < len(k)) dark.push(P[k].a + 1 / 60 + j / 15); });
       for (j = Math.round((calm ? 2 : wild ? 8 : 5) * here.length / S); j > 0; j--) { var h = here[Math.floor(r() * here.length)]; if (burst.indexOf(h) < 0) dark.push(P[h].a + r() * len(h)); }
+    }
+    // Flashes land on the small beats in the song, in between the cuts. Harder hits are likelier to get one.
+    if (small) {
+      var free = function (t, gap) { return P.every(function (s) { return Math.abs(s.a - t) > gap; }) && t > gap && t < p.len - gap; }, ends = P.map(function (s) { return s.a; }).concat(p.len);
+      var pool = small.filter(function (b) { return free(b.t, 0.075); }).map(function (b) { return { t: b.t, s: b.s, v: b.s * (0.55 + 0.9 * r()) }; }).sort(function (a, b) { return b.v - a.v; });
+      var want = Math.round(p.len * (calm ? 0.8 : wild ? 3.4 : 2)), on = [], w1;
+      for (i = 0; i < pool.length && on.length < want; i++) if (on.every(function (b) { return Math.abs(b.t - pool[i].t) > 0.14; })) on.push(pool[i]);
+      var whites = o.white ? Math.max(1, Math.round(n / S)) : 0, hard = shuffle(on.slice().sort(function (a, b) { return b.s - a.s; }).slice(0, Math.max(1, Math.ceil(on.length / 2))), r);
+      for (i = 0; i < hard.length && whites; i++) if (!late.some(function (v) { return Math.abs(v.a - hard[i].t) < 1; })) { late.push({ kind: "white", name: "WHITE FLASH", a: hard[i].t, fx: [] }); on.splice(on.indexOf(hard[i]), 1); whites--; }
+      var bursts = Math.max(1, Math.round(n / 8 * (calm ? 1 : wild ? 3 : 2)));
+      shuffle(on, r).forEach(function (b) {
+        var room = Math.min.apply(null, ends.concat(on.map(function (x) { return x.t; }), late.map(function (v) { return v.a - 0.04; })).filter(function (t) { return t > b.t + 1e-6; })) - b.t, k = bursts > 0 && room > 0.25 ? 4 : 1; if (k === 4) bursts--;
+        for (w1 = 0; w1 < k; w1++) dark.push(b.t + w1 / 15);
+      });
     }
     over.sort(function (a, b) { var o1 = ["GHOST ZOOM", "JAWS TEXTURE", "EDGE RAYS", "GLITCH"]; return o1.indexOf(a.name) - o1.indexOf(b.name); });
     P.forEach(function (s) { if (s.moves.length) over.push({ name: "MOVES", a: s.a, b: s.b, from: s.a, fx: s.moves }); });
