@@ -84,15 +84,15 @@
         <label>Words per caption<select id="cap-words"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></label>
         <label>Style<select id="cap-style"><option value="clean">White</option><option value="outline">White, black outline</option></select></label>
       </div>
-      <button class="forge-button" id="cap-generate">Generate (test data)</button>
-      <p class="note" id="cap-msg" role="status"></p>
-      <div id="cap-list"></div>
-      <button class="forge-button" id="cap-add">Add to timeline</button>
+      <button class="forge-button" id="cap-generate">Caption</button>
+      <p class="note" id="cap-msg" role="status">Select a clip with speech in your timeline, then press Caption.</p>
     </section>
     <section id="tab-autoedit" class="tabpane">
       <div id="ae-styles"></div>
       <button class="mini" id="ae-add">Add style from project file</button>
-      <p id="ae-count">0 clips selected</p>
+      <label><input type="checkbox" id="ae-intro"> Has an intro</label>
+      <label><input type="checkbox" id="ae-loop" checked> Ends with a loop</label>
+      <p id="ae-count">0 clips, 0 beat markers</p>
       <button class="forge-button" id="ae-go">Generate edit</button>
       <p class="note" id="ae-msg" role="status"></p>
     </section>

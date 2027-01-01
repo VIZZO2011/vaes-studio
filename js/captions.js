@@ -1,51 +1,52 @@
-// Captions tab. Step 1: test words stand in for Whisper.
+// Captions: listen to the selected layer, then add fading text layers.
 (function () {
   var $ = function (id) { return document.getElementById("cap-" + id); };
-  if (!$("list")) return;
-  var captions = [];
-  function testWords() { // same shape Whisper's word timestamps will be turned into
-    return "This is a test of VAES captions. Each word has its own time, so you can fix any mistakes.".split(" ")
-      .map(function (w, i) { return { word: w, start: i * 0.35, end: i * 0.35 + 0.33 }; });
-  }
+  if (!$("generate")) return;
+  function say(t) { $("msg").textContent = t; }
+  function sys(k) { return decodeURIComponent(window.__adobe_cep__.getSystemPath(k)).replace(/^file:\/+(?=[A-Za-z]:)/, "").replace(/^file:\/\//, ""); }
+  function jsx(call, done) { window.__adobe_cep__.evalScript("$.evalFile(" + JSON.stringify(sys("extension") + "/jsx/captions.jsx") + "); " + call, done); }
+  function end(t) { say(t); $("generate").disabled = false; }
   function group(words, per) {
     var out = [], cur = [];
     words.forEach(function (w, i) {
       cur.push(w);
-      if (cur.length === per || /[.!?]$/.test(w.word) || i === words.length - 1) {
+      var pause = words[i + 1] && words[i + 1].start - w.end > 0.6;
+      if (cur.length === per || pause || /[.!?]$/.test(w.word) || i === words.length - 1) {
         out.push({ text: cur.map(function (x) { return x.word; }).join(" "), start: cur[0].start, end: w.end });
         cur = [];
       }
     });
     return out;
   }
-  function show() {
-    var list = $("list"); list.innerHTML = "";
-    captions.forEach(function (c, i) {
-      var row = document.createElement("div"), time = document.createElement("small"), text = document.createElement("input"), del = document.createElement("button");
-      time.textContent = c.start.toFixed(1) + "s";
-      text.type = "text"; text.value = c.text; text.setAttribute("aria-label", "Caption " + (i + 1));
-      text.oninput = function () { c.text = text.value; };
-      del.className = "mini"; del.textContent = "✕"; del.title = "Delete caption";
-      del.onclick = function () { captions.splice(i, 1); show(); };
-      row.appendChild(time); row.appendChild(text); row.appendChild(del); list.appendChild(row);
+  function add(src, words) {
+    // source time -> comp time, keeping only what the layer actually plays
+    var heard = words.map(function (w) { return { word: w.word, start: src.start + w.start * src.rate, end: src.start + w.end * src.rate }; })
+      .filter(function (w) { return w.end > src.in && w.start < src.out; });
+    if (!heard.length) return end("I couldn't hear any speech in that part of the clip.");
+    var data = JSON.stringify({ comp: src.comp, style: $("style").value, captions: group(heard, +$("words").value) })
+      .replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+    jsx("vaesAddCaptions(" + data + ")", function (res) {
+      end(res.indexOf("ok:") === 0 ? "Added " + res.slice(3) + " captions." : "After Effects: " + res);
     });
-    $("add").disabled = !captions.length;
   }
   $("generate").onclick = function () {
-    captions = group(testWords(), +$("words").value);
-    show(); $("msg").textContent = captions.length + " test captions. Edit them, then add to the timeline.";
-  };
-  $("add").onclick = function () {
-    var host = window.__adobe_cep__;
-    if (!host) { $("msg").textContent = "Open this inside After Effects to add layers."; return; }
-    var root = decodeURIComponent(host.getSystemPath("extension")).replace(/^file:\/+(?=[A-Za-z]:)/, "").replace(/^file:\/\//, "");
-    var data = JSON.stringify({ style: $("style").value, captions: captions.filter(function (c) { return c.text.trim(); }) })
-      .replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-    $("add").disabled = true;
-    host.evalScript("$.evalFile(" + JSON.stringify(root + "/jsx/captions.jsx") + "); vaesAddCaptions(" + data + ")", function (res) {
-      $("add").disabled = false;
-      $("msg").textContent = res.indexOf("ok:") === 0 ? "Added " + res.slice(3) + " text layers." : "After Effects: " + res;
+    if (!window.cep) return say("Open this inside After Effects.");
+    $("generate").disabled = true;
+    jsx("vaesCaptionSource()", function (res) {
+      var p = res.split("|");
+      if (p[0] !== "ok") return end(res);
+      var src = { comp: +p[1], start: +p[2], in: +p[3], out: +p[4], rate: +p[5] / 100 };
+      var cep = window.cep, dir = sys("userData") + "/VAES", out = dir + "/captions.json";
+      cep.fs.makedir(dir); cep.fs.writeFile(out, '{"state":"run","message":"Starting"}');
+      var run = cep.process.createProcess(sys("extension") + "/tracker/.venv/Scripts/pythonw.exe", sys("extension") + "/py/captions.py", p[6], out);
+      if (run.err) return end("Click Set up Tracker on the Tracker tab first, then try again.");
+      var timer = setInterval(function () {
+        var d; try { d = JSON.parse(cep.fs.readFile(out).data); } catch (e) { return; }
+        if (d.state === "run") return say(d.message + "…");
+        clearInterval(timer);
+        if (d.state === "error") return end("Captions failed: " + d.message);
+        add(src, d.words);
+      }, 1000);
     });
   };
-  show();
 })();

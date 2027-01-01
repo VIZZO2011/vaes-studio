@@ -25,15 +25,16 @@
   }
   function count() {
     if (!window.__adobe_cep__ || !$("count").offsetParent) return;
-    jsx("vaesSelectedClips().length", function (n) {
-      $("count").textContent = /^\d+$/.test(n) ? n + (n === "1" ? " clip selected" : " clips selected") : "Couldn't read your selection.";
+    jsx("vaesInfo()", function (res) {
+      var p = res.split("|");
+      $("count").textContent = p.length === 2 ? p[0] + " clips, " + p[1] + " beat markers" : "Couldn't read your comp.";
     });
   }
   $("go").onclick = function () {
     if (!window.cep) return say("Open this inside After Effects.");
     if (!chosen) return say("Add a style first.");
     say("Building your edit…"); $("go").disabled = true;
-    jsx("vaesGenerate(" + JSON.stringify(root() + "/styles/" + chosen) + ")", function (res) {
+    jsx("vaesGenerate(" + JSON.stringify(root() + "/styles/" + chosen) + "," + $("intro").checked + "," + $("loop").checked + ")", function (res) {
       $("go").disabled = false; say(res.indexOf("ok:") === 0 ? res.slice(3) : res);
     });
   };
