@@ -31,7 +31,22 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === "button") e.type = "button"; return e; }
 
   // ---- styles ----
-  var GROUPS = [["move", "Moves"], ["shake", "Shakes"], ["flash", "Flashes and light"], ["glitch", "Glitches"], ["speed", "Speed"], ["trail", "Motion blur"], ["look", "Colour"]];
+  var GROUPS = [["move", "Zooms and movements"], ["tile", "Edges"], ["extra", "Warps and blurs"], ["shake", "Shakes"], ["flash", "Flashes and light"], ["glitch", "Glitches"], ["speed", "Speed"], ["trail", "Motion blur"], ["look", "Colour"]];
+  // The vaes presets: every zoom and movement is S_BlurMoCurves and the speed is vaes main twixtor. Your own copy in User Presets wins over the one that comes with VAES.
+  var HOUSE = [["vaes zoom in", "move", "in"], ["vaes zoom out", "move", "in"], ["vaes zoom in zoom out", "move"], ["vaes zoom out zoom in", "move"], ["vaes slide left in", "move", "in", "left"], ["vaes slide left out", "move", "out", "left"],
+    ["vaes right slide out", "move", "out"], ["vaes slide up out", "move", "out"], ["vaes down slide in", "move", "in", "down"], ["vaes down slide out", "move", "out", "down"], ["vaes intro zoom out", "move", "intro"],
+    ["vaes main twixtor", "speed"], ["vaes mini shake", "shake"], ["vaes rays", "flash"]], house = null;
+  function presets() {
+    if (house) return Promise.resolve(house);
+    return jsx("vaesAePresets(" + code(HOUSE.map(function (h) { return h[0]; })) + ")").then(function (r) {
+      var mine = {}; r.split("\n").forEach(function (x) { var p = x.split("|"); if (p.length === 2) mine[p[0]] = decodeURIComponent(p[1]); });
+      return Promise.all(HOUSE.map(function (h) {
+        function make(path) { return bytes(path).then(function (b) { var e = window.VaesAep.fromPreset(b, h[0], h[0], h[1]); if (!e.keyed || !e.uses.length || (h[1] === "move" && e.uses.indexOf("S_BlurMoCurves") < 0)) throw new Error("not that kind of preset"); return e; }); }
+        var ours = sys("extension") + "/presets/auto/" + h[0].replace(/ /g, "-") + ".ffx";
+        return (mine[h[0]] ? make(mine[h[0]]).catch(function () { return make(ours); }) : make(ours)).then(function (e) { return { type: h[1], phase: h[2] || "", way: h[3] || "", list: [e], len: e.len, whole: false }; }).catch(function () { return null; });
+      }));
+    }).then(function (l) { return house = l.filter(Boolean); });
+  }
   function styles() {
     var box = $("styles"); box.innerHTML = "";
     if (!st.styles.length) box.appendChild(el("p", "cl-empty", "")).innerHTML = "<b>No styles yet</b>Add a project file (.aep). I'll copy its effects without opening it.";
@@ -50,16 +65,20 @@
     styles(); style = null; $("fx").innerHTML = ""; ready();
     if (!st.on) return;
     var me = st.on, turn = ++wanted; $("fx").appendChild(el("p", "note", "Reading the effects…"));
-    Promise.all([bytes(me), have || jsx("vaesAeHave()").then(function (r) { have = {}; r.split("\n").forEach(function (m) { have[m] = 1; }); return have; })]).then(function (r) {
+    Promise.all([bytes(me), have || jsx("vaesAeHave()").then(function (r) { have = {}; r.split("\n").forEach(function (m) { have[m] = 1; }); return have; }), presets()]).then(function (r) {
       if (turn !== wanted) return;
       style = window.VaesAep.read(r[0]);
       if (!style.parts.length) throw new Error("I couldn't find any clip effects in that project.");
+      // Shakes and light come from the project when it has some, so those vaes presets start off.
+      style.parts = style.parts.concat(r[2].map(function (p) { p.list[0].defOff = /^(shake|flash)$/.test(p.type) && style.parts.some(function (q) { return q.type === p.type && q.list.some(installed); }); return p; }),
+        { type: "tile", list: [{ match: "ADBE Tile", name: "Motion Tile", kind: "tile" }], len: 1 });
       effects(); ready();
     }).catch(function (e) { if (turn === wanted) { style = null; $("fx").innerHTML = ""; $("fx").appendChild(el("p", "note bad", e.message)); ready(); } });
   }
   function off() { return st.off[st.on] = st.off[st.on] || {}; }
-  function installed(e) { return !!have[e.match] || /^ADBE /.test(e.match); }
-  function allow(type) { return function (e) { return installed(e) && !off()[type + ":" + e.name]; }; }
+  function installed(e) { return (e.uses || [e.match]).every(function (m) { return have[m] || /^ADBE /.test(m); }); }
+  function isOff(key, e) { var v = off()[key]; return v === undefined ? !!e.defOff : !!v; }
+  function allow(type) { return function (e) { return installed(e) && !isOff(type + ":" + e.name, e); }; }
   // One switch per effect, grouped by what it does. The number is how many versions the project has.
   function effects() {
     var box = $("fx"); box.innerHTML = "";
@@ -71,16 +90,16 @@
       head.appendChild(el("b", "", g[1])); head.appendChild(all); wrap.appendChild(head); wrap.appendChild(row);
       function live() { return list.filter(function (x) { return installed(x.e); }); }
       function paint() {
-        row.innerHTML = ""; all.textContent = live().some(function (x) { return !off()[g[0] + ":" + x.e.name]; }) ? "Turn all off" : "Turn all on"; all.hidden = live().length < 2;
+        row.innerHTML = ""; all.textContent = live().some(function (x) { return !isOff(g[0] + ":" + x.e.name, x.e); }) ? "Turn all off" : "Turn all on"; all.hidden = live().length < 2;
         list.forEach(function (x) {
-          var key = g[0] + ":" + x.e.name, ok = installed(x.e), b = el("button", ok ? "" : "gone", x.e.name), yes = ok && !off()[key];
+          var key = g[0] + ":" + x.e.name, ok = installed(x.e), b = el("button", ok ? "" : "gone", x.e.name), yes = ok && !isOff(key, x.e);
           if (x.n > 1) b.appendChild(el("small", "", "×" + x.n));
           b.setAttribute("aria-pressed", yes); b.disabled = !ok; if (!ok) b.title = "This plugin isn't installed";
-          b.onclick = function () { if (off()[key]) delete off()[key]; else off()[key] = 1; save(); paint(); ready(); };
+          b.onclick = function () { off()[key] = isOff(key, x.e) ? 0 : 1; save(); paint(); ready(); };
           row.appendChild(b);
         });
       }
-      all.onclick = function () { var some = live().some(function (x) { return !off()[g[0] + ":" + x.e.name]; }); live().forEach(function (x) { var k = g[0] + ":" + x.e.name; if (some) off()[k] = 1; else delete off()[k]; }); save(); paint(); ready(); };
+      all.onclick = function () { var some = live().some(function (x) { return !isOff(g[0] + ":" + x.e.name, x.e); }); live().forEach(function (x) { off()[g[0] + ":" + x.e.name] = some ? 1 : 0; }); save(); paint(); ready(); };
       paint(); box.appendChild(wrap);
     });
     if (style.effects.some(function (e) { return !installed(e); })) box.appendChild(el("p", "note", "Crossed out effects need a plugin you don't have."));
@@ -234,7 +253,7 @@
       plan = window.VaesPlan.make({ parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
     } catch (e) { return done("I couldn't plan that edit: " + e.message, true); }
     // A preset file for each effect, timed to its beat.
-    function file(x) { var p = tmp + "/" + (n++) + ".ffx"; if (cep.fs.writeFile(p, b64(window.VaesAep.preset(style.file, x.e, x.squeeze)), "Base64").err) throw new Error("I couldn't write to " + tmp); made.push(p); return p; }
+    function file(x) { var p = tmp + "/" + (n++) + ".ffx", u = window.VaesAep.preset(style.file, x.e, x.squeeze, x.at); if (cep.fs.writeFile(p, b64(u), "Base64").err) throw new Error("I couldn't write to " + tmp); made.push(p); return [p, window.VaesAep.starts(u)]; }
     function typeOf(e) { for (var i = 0; i < style.parts.length; i++) if (style.parts[i].list.indexOf(e) >= 0) return style.parts[i].type; return ""; }
     function tidy() { made.forEach(function (p) { cep.fs.deleteFile(p); }); }
     function put(beat, fx, tile, label, at) {
@@ -253,7 +272,7 @@
       var step = Promise.resolve();
       plan.parts.forEach(function (s, i) { step = step.then(function () { bar(8 + 84 * i / plan.parts.length, "Effects " + (i + 1) + " of " + plan.parts.length); if (s.fx.length) return put(i, s.fx, s.tile, s.name, s.tileAt); }); });
       return step.then(function () { bar(92, "Motion blur…"); if (!plan.trail.length) return;
-        return jsx("vaesAeBlur(" + comp + "," + code(file(plan.trail[0])) + ")").then(function (r) { var q = r.split("|"); if (q[0] !== "ok") throw new Error(r); comp = +q[1]; if (q[2]) lost[plan.trail[0].e.name] = 1; }); }).then(function () { bar(95, "Colour…"); if (plan.look.length) return put(-1, plan.look, 0, "COLOUR (turn off if you don't want it)"); });
+        return jsx("vaesAeBlur(" + comp + "," + code(file(plan.trail[0])[0]) + ")").then(function (r) { var q = r.split("|"); if (q[0] !== "ok") throw new Error(r); comp = +q[1]; if (q[2]) lost[plan.trail[0].e.name] = 1; }); }).then(function () { bar(95, "Colour…"); if (plan.look.length) return put(-1, plan.look, 0, "COLOUR (turn off if you don't want it)"); });
     }).then(function () { return jsx("vaesAeEnd(" + comp + ")"); }).then(function () {
       tidy(); var l = Object.keys(lost);
       done("VAES edit " + st.count + " is open: " + plan.parts.length + " parts." + (l.length ? " These didn't load: " + l.join(", ") + "." : "") + " Press Shuffle for a different one.", l.length > 0);

@@ -25,6 +25,17 @@ function vaesAeComp() {
 }
 function vaesAeHave() { var o = []; for (var i = 0; i < app.effects.length; i++) o.push(app.effects[i].matchName); return o.join("\n"); }
 
+// Where the person keeps these presets: their User Presets folder, the one for this version of After Effects first.
+function vaesAePresets(names) {
+  var out = [], dirs = new Folder(Folder.myDocuments.fsName + "/Adobe").getFiles("After Effects*"), year = "After Effects " + (2000 + parseInt(app.version, 10)), i, j, f;
+  dirs.sort(function (a, b) { var x = decodeURI(a.name), y = decodeURI(b.name); return x === year ? -1 : y === year ? 1 : x < y ? 1 : -1; });
+  for (i = 0; i < names.length; i++) for (j = 0; j < dirs.length; j++) {
+    f = new File(dirs[j].fsName + "/User Presets/" + names[i] + ".ffx");
+    if (f.exists) { out.push(names[i] + "|" + vaesAeQ(f.fsName)); break; }
+  }
+  return out.join("\n");
+}
+
 function vaesAeFind(id) { for (var i = 1; i <= app.project.numItems; i++) if (app.project.item(i).id === id) return app.project.item(i); return null; }
 function vaesAeImport(path, bin) {
   var f = new File(path), i, it;
@@ -58,8 +69,7 @@ function vaesAeStart(p) {
       } while (t + s.start < room - 0.001);
       l = main.layers.add(c); l.name = s.name; l.startTime = T(s.a); l.inPoint = T(s.a); l.outPoint = T(s.b); l.label = s.intro ? 9 : s.loop ? 14 : 8; l.motionBlur = true; l.comment = "VAES beat " + i;
       if (l.hasAudio) l.audioEnabled = false;
-      if (s.intro) { // a slow push in, so the first hit lands harder
-        var sc = vaesAeTr(l, "Scale"); sc.setValuesAtTimes([T(s.a), T(s.b)], [[100, 100, 100], [114, 114, 100]]);
+      if (s.intro) { // the movement is a preset, this is only the fade from black
         if (!s.seam) vaesAeTr(l, "Opacity").setValuesAtTimes([T(s.a), T(s.a) + Math.min(0.6, len / 2)], [0, 100]);
       }
     }
@@ -72,7 +82,7 @@ function vaesAeStart(p) {
 
 function vaesAeEach(g, fn) { for (var i = 1; i <= g.numProperties; i++) { var p = g.property(i); if (p.propertyType === PropertyType.PROPERTY) fn(p); else vaesAeEach(p, fn); } }
 
-// Put presets on one beat (or, with beat -1, on a colour layer over everything). `tile` adds mirrored edges that wide, after the first `tileAt` effects.
+// Put presets ([path, seconds into the beat where its keyframes start]) on one beat (or, with beat -1, on a colour layer over everything). `tile` adds mirrored edges that wide, after the first `tileAt` effects.
 function vaesAeFx(compId, beat, files, tile, label, tileAt) {
   var c = vaesAeFind(compId), l = null, i, n, bad = [], fx, e;
   if (!(c instanceof CompItem)) return "The edit was closed or deleted.";
@@ -85,11 +95,11 @@ function vaesAeFx(compId, beat, files, tile, label, tileAt) {
     fx = l.property("ADBE Effect Parade");
     if (app.project.activeItem !== c) c.openInViewer();
     for (i = 0; i <= files.length; i++) {
-      if (tile && i === Math.min(tileAt || 0, files.length)) { e = fx.addProperty("ADBE Tile"); e.property(4).setValue(tile); e.property(5).setValue(tile); e.property(6).setValue(1); e.name = "Mirrored edges"; fx = l.property("ADBE Effect Parade"); }
+      if (tile && i === Math.min(tileAt || 0, files.length)) { e = fx.addProperty("ADBE Tile"); e.property(4).setValue(tile); e.property(5).setValue(tile); e.property(6).setValue(1); e.name = "Motion Tile (mirrored edges)"; fx = l.property("ADBE Effect Parade"); }
       if (i === files.length) break;
       for (n = 1; n <= c.numLayers; n++) c.layer(n).selected = false;
-      l.selected = true; c.time = Math.max(0, l.inPoint); n = fx.numProperties;
-      try { l.applyPreset(new File(files[i])); } catch (x) { bad.push(i); continue; }
+      l.selected = true; c.time = Math.max(0, l.inPoint + files[i][1]); n = fx.numProperties;
+      try { l.applyPreset(new File(files[i][0])); } catch (x) { bad.push(i); continue; }
       fx = l.property("ADBE Effect Parade");
       if (fx.numProperties <= n) { bad.push(i); continue; }
       for (n = n + 1; n <= fx.numProperties; n++) {
@@ -98,6 +108,14 @@ function vaesAeFx(compId, beat, files, tile, label, tileAt) {
         if (beat >= 0 && /^S_/.test(e.matchName)) { var ax = ["Wrap X", "Wrap Y"]; for (var a = 0; a < 2; a++) try { var w = e.property(ax[a]); if (w && !w.numKeys && w.value === 1) w.setValue(3); } catch (x1) {} }
         // A huge Motion Tile makes a picture too big to render once it sits on the clip itself.
         if (e.matchName === "ADBE Tile") for (var z = 4; z <= 5; z++) try { if (!e.property(z).numKeys && e.property(z).value > 200) e.property(z).setValue(200); } catch (x3) {}
+        // A flash made for a dark clip turns a bright one into a plain white screen, so the brightest it gets is 2 stops up.
+        if (e.matchName === "ADBE Exposure2") vaesAeEach(e, function (p) {
+          try {
+            if (!/exposure/i.test(p.name) || p.propertyValueType !== PropertyValueType.OneD) return;
+            var top = 0, q; for (q = 1; q <= p.numKeys; q++) top = Math.max(top, p.keyValue(q)); if (!p.numKeys) top = p.value;
+            if (top > 2) { for (q = 1; q <= p.numKeys; q++) if (p.keyValue(q) > 0) p.setValueAtKey(q, p.keyValue(q) * 2 / top); if (!p.numKeys) p.setValue(2); }
+          } catch (x4) {}
+        });
         // Expressions that pointed at something in the old project can't work here.
         vaesAeEach(e, function (p) { try { if (p.canSetExpression && p.expression && p.expressionError) p.expression = ""; } catch (x2) {} });
       }

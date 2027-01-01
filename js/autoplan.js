@@ -9,7 +9,7 @@
       if (!list.length) return null;
       if (left.length < Math.min(2, list.length)) left = left.concat(shuffle(list.filter(function (p) { return left.indexOf(p) < 0; }), r));
       var best = -1, gap = 1e9;
-      for (var i = 0; i < Math.min(3, left.length); i++) { if (left[i] === last && left.length > 1) continue; var g = Math.abs(Math.log(len / left[i].len)); if (g < gap) { gap = g; best = i; } }
+      for (var i = 0; i < Math.min(3, left.length); i++) { if (left[i] === last && left.length > 1) continue; var g = Math.abs(Math.log(len / left[i].len)); if (best < 0 || g < gap) { gap = g; best = i; } }
       last = left.splice(Math.max(0, best), 1)[0]; return last;
     };
   }
@@ -23,16 +23,16 @@
     var cut = [0]; m.forEach(function (t) { if (t - a > 0.08 && b - t > 0.05) cut.push(t - a); }); cut.push(b - a);
     return { start: a, len: b - a, cuts: cut, marks: m.map(function (t) { return t - a; }).filter(function (t) { return t >= -0.001 && t < b - a; }) };
   }
-  var MOVES = /Geometry|Transform|WRPMESH|Offset|Optics|Ripple|Twirl|Swing|Twitch|Bezier|Warp|Slide|Shake|Lens(?!Blur)|Displace|Wave|Spher|Bulge/i;
   function make(o) {
-    var r = rng(o.seed), R = range(o.marks, o.song, o.intro), n = R.cuts.length - 1, level = [[0.75, 0.25, 0.35, 0.06], [0.95, 0.55, 0.65, 0.2], [1, 0.9, 0.95, 0.45]][o.amount], types = ["move", "shake", "flash", "glitch"];
+    var r = rng(o.seed), R = range(o.marks, o.song, o.intro), n = R.cuts.length - 1, level = [[0.8, 0.12, 0.25, 0.35, 0.06], [1, 0.3, 0.5, 0.65, 0.2], [1, 0.6, 0.85, 0.95, 0.45]][o.amount], types = ["move", "extra", "shake", "flash", "glitch"], exits = [0.25, 0.5, 0.75][o.amount], swing = "";
     var pool = {}, deal = {}, secs = [], i;
     o.parts.forEach(function (p) {
       var l = p.list.filter(o.allow);
-      if (!l.length || (p.type === "move" && !l.some(function (e) { return e.keyed; }))) return;
-      (pool[p.type] = pool[p.type] || []).push({ list: l, len: p.len, whole: p.whole });
+      if (!l.length || (/^(move|extra)$/.test(p.type) && !l.some(function (e) { return e.keyed; }))) return;
+      var key = p.type === "move" && p.phase ? p.phase : p.type; // moves that arrive (in), leave (out) or open the edit (intro) are dealt separately
+      (pool[key] = pool[key] || []).push({ list: l, len: p.len, whole: p.whole, way: p.way || "" });
     });
-    types.concat("speed").forEach(function (t) { deal[t] = bag(pool[t] || [], r); });
+    types.concat("speed", "in", "out", "intro").forEach(function (t) { deal[t] = bag(pool[t] || [], r); });
     var trail = pool.trail ? pool.trail[0] : null, used = {}, order = o.clips.map(function (c, k) { return k; }), queue = [];
     for (i = 0; i < n; i++) {
       var a = R.cuts[i], b = R.cuts[i + 1], len = b - a, intro = o.intro && i === 0 && n > 1, loop = o.loop && i === n - 1 && n > 1;
@@ -41,19 +41,35 @@
       if (dur > 0 && from + len > lo + dur + 0.02) from = dur > len ? lo + r() * (dur - len) : lo;
       if (!loop) used[k] = from - lo + len;
       var s = { name: "", a: a, b: b, clip: k, file: c.file, start: lo, to: c.b || 0, from: from, intro: intro, loop: loop, seam: o.loop, fx: [], tile: 0, tileAt: 0 };
-      var add = function (p, squeeze) { p.list.forEach(function (e) { s.fx.push({ e: e, squeeze: squeeze }); }); };
+      var add = function (p, squeeze, at) { p.list.forEach(function (e) {
+        // A flash that took many seconds in the project would never fade here, so it is made to fit this beat.
+        var q = /^(flash|shake|glitch)$/.test(e.kind) && e.span * squeeze > len * 2 ? len * 0.7 / e.span : squeeze;
+        s.fx.push({ e: e, squeeze: q, at: at || 0 });
+      }); };
       if (!loop && pool.speed) { var v = deal.speed(len); add(v, Math.max(0.1, Math.min(8, len / v.len))); }
+      var go = { move: loop ? !!pool["in"] : !!(pool.move || pool["in"] || pool.out), extra: !!pool.extra && !loop, shake: !!pool.shake, flash: !!pool.flash, glitch: !!pool.glitch };
+      if (intro && pool.intro) { var open = deal.intro(len); add(open, Math.max(0.1, Math.min(2, len / open.len))); }
+      // Either one move across the whole beat, or one that arrives and maybe one that leaves. A loop's last beat must come to rest, so it only arrives.
+      var move = function () {
+        var match = swing && (pool["in"] || []).filter(function (p) { return p.way === swing; })[0], full = pool.move && !loop && !match && (!(pool["in"] || pool.out) || r() < 0.45);
+        swing = "";
+        if (full) { var p = deal.move(len); return add(p, Math.max(0.1, Math.min(6, len / p.len))); }
+        var i1 = match || deal["in"](0); if (i1) add(i1, Math.min(i1.len, len * 0.55) / i1.len);
+        if (pool.out && !loop && i < n - 1 && (!i1 || r() < exits)) { var o1 = deal.out(0), d = Math.min(o1.len, len * 0.4); add(o1, d / o1.len, len - d); swing = o1.way; }
+      };
       if (!intro) {
-        var want = types.map(function (t, q) { return !!pool[t] && r() < level[q] && !(loop && t === "move"); });
-        if (!want.some(Boolean)) { var can = types.filter(function (t) { return pool[t] && !(loop && t === "move"); }); if (can.length) want[types.indexOf(can[Math.floor(r() * Math.min(3, can.length))])] = true; }
+        var want = types.map(function (t, q) { return go[t] && r() < level[q]; });
+        if (!want.some(Boolean)) { var can = types.filter(function (t) { return go[t]; }); if (can.length) want[types.indexOf(can[Math.floor(r() * Math.min(3, can.length))])] = true; }
         types.forEach(function (t, q) {
-          if (!want[q]) return; var p = deal[t](len);
-          add(p, t === "move" ? Math.max(0.1, Math.min(6, len / p.len)) : Math.min(1, len / p.len));
+          if (!want[q]) return;
+          if (t === "move") return move();
+          var p = deal[t](len); add(p, t === "extra" ? Math.max(0.1, Math.min(6, len / p.len)) : Math.min(1, len / p.len));
         });
       }
-      // Mirrored edges: wide when something slides or bends the picture, a thin margin when an effect would trace the frame's own edge.
-      if (!s.fx.some(function (f) { return f.e.match === "ADBE Tile"; })) {
-        if (s.fx.some(function (f) { return /^(move|shake)$/.test(f.e.kind) && !/^S_/.test(f.e.match) && MOVES.test(f.e.match + f.e.name); })) s.tile = 170;
+      // Motion Tile, mirrored, sits under every clip that moves so its edges never show. Effects that trace edges only need a thin margin.
+      if (pool.tile) {
+        if (s.fx.some(function (f) { return f.e.kind === "extra" && !/^S_/.test(f.e.match); })) s.tile = 170;
+        else if (s.fx.some(function (f) { return /^(move|extra|shake)$/.test(f.e.kind); })) s.tile = 150;
         else if (s.fx.some(function (f) { return /Edge|Rays|Glow|PEDG|PEGR|Blur|Lens|Streak|Glint|Detect|Emboss|Distort/i.test(f.e.match); })) s.tile = 112;
       }
       s.tileAt = s.fx.filter(function (f) { return f.e.kind === "speed"; }).length;
