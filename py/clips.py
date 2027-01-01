@@ -57,7 +57,9 @@ try:
                 score, who = max(((rec.match(p["v"], v, cv2.FaceRecognizerSF_FR_COSINE), i) for i, p in enumerate(people)), default=(0, -1))
                 if score < 0.363:
                     x, y, w, hh = [max(0, int(a)) for a in face[:4]]
-                    jpg = cv2.imencode(".jpg", cv2.resize(f[y:y + hh, x:x + w], (72, 72)))[1]
+                    side = min(int(max(w, hh) * 1.35), f.shape[0], f.shape[1])
+                    left = min(max(0, x + w // 2 - side // 2), f.shape[1] - side); up = min(max(0, y + hh // 2 - side // 2), f.shape[0] - side)
+                    jpg = cv2.imencode(".jpg", cv2.resize(f[up:up + side, left:left + side], (132, 132)))[1]
                     people.append({"v": v.copy(), "img": base64.b64encode(jpg).decode(), "seen": []}); who = len(people) - 1
                 people[who]["seen"].append((t, scene, float(face[0] + face[2] / 2) / f.shape[1], float(face[1] + face[3] / 2) / f.shape[0]))
             save(state="run", message="Scanning %d%%" % min(99, 100 * n / total))

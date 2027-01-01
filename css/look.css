@@ -128,3 +128,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .hole canvas{display:block;max-width:440px;margin:0 auto}
 .set-drawer{background:linear-gradient(200deg,#1b1a1bf5,#0b0b0cfa)!important;border-left:1px solid var(--line)!important}
 @media (max-width:315px){.head-sub{display:none}}
+/* 1.28.1: clips keep their real shape */
+#cl-list img,#cl-list video{display:block;width:100%;height:auto!important;aspect-ratio:1;object-fit:contain!important;background:#050607;transition:transform .5s}
+#cl-video{width:auto!important;max-width:100%;max-height:min(60vh,420px)!important;margin:0 auto!important;object-fit:contain}
+#cl-people img{object-fit:cover}

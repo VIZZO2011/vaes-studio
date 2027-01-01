@@ -25,16 +25,35 @@
     });
   }
   function choose(many) { var r = cep.fs.showOpenDialogEx(many, false, "Choose video", "", ["mp4", "mov", "m4v", "webm", "avi", "mkv"]); return r.data || []; }
-  function thumb(clip) {
-    var v = document.createElement("video"); v.muted = true;
-    v.onloadeddata = function () { v.currentTime = Math.min(1, v.duration / 2); };
+  // Square picture with the whole frame in it at its real shape; a dark soft copy fills the sides.
+  function thumb(clip, done) {
+    var v = document.createElement("video"), timer = setTimeout(end, 8000), over = false;
+    function end() {
+      if (over) return; over = true; clearTimeout(timer);
+      clip.pic = 2; save(); show();
+      v.onloadeddata = v.onseeked = v.onerror = null; v.removeAttribute("src"); v.load();
+      if (done) done();
+    }
+    v.muted = true; v.onerror = end;
+    v.onloadeddata = function () { v.currentTime = clip.b ? (clip.a + clip.b) / 2 : Math.min(1, v.duration / 2); };
     v.onseeked = function () {
-      var c = document.createElement("canvas"); c.width = 160; c.height = 90;
-      c.getContext("2d").drawImage(v, 0, 0, 160, 90);
-      try { clip.img = c.toDataURL("image/jpeg", 0.6); save(); show(); } catch (e) {}
-      v.onseeked = null; v.removeAttribute("src"); v.load();
+      var w = v.videoWidth, h = v.videoHeight, N = 260, c = document.createElement("canvas"), g = c.getContext("2d"), tiny = document.createElement("canvas");
+      if (w && h) try {
+        var fit = Math.min(N / w, N / h), fill = Math.max(N / w, N / h);
+        c.width = c.height = N; tiny.width = tiny.height = 14;
+        tiny.getContext("2d").drawImage(v, (14 - w * fill * 14 / N) / 2, (14 - h * fill * 14 / N) / 2, w * fill * 14 / N, h * fill * 14 / N);
+        g.drawImage(tiny, 0, 0, N, N); g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(0, 0, N, N);
+        g.drawImage(v, (N - w * fit) / 2, (N - h * fit) / 2, w * fit, h * fit);
+        clip.img = c.toDataURL("image/jpeg", 0.75);
+      } catch (e) {}
+      end();
     };
     v.src = url(clip.file);
+  }
+  // Redo pictures saved by older versions, one at a time.
+  function redo() {
+    var old = lib.filter(function (c) { return c.pic !== 2; })[0];
+    if (old) thumb(old, redo);
   }
   function button(parent, text, fn) {
     var b = document.createElement("button"); b.className = "mini"; b.textContent = text; b.onclick = fn; parent.appendChild(b); return b;
@@ -42,8 +61,8 @@
   function show() {
     var list = $("list"); list.innerHTML = lib.length ? "" : "<p class=\"cl-empty\"><b>No clips yet</b>Add some and they stay here, even if you delete the originals.</p>";
     lib.forEach(function (c, i) {
-      var card = document.createElement("div"), img = document.createElement(c.img ? "img" : "i"), label = document.createElement("span");
-      if (c.img) img.src = c.img;
+      var card = document.createElement("div"), img = document.createElement(c.img ? "img" : "video"), label = document.createElement("span");
+      if (c.img) { img.src = c.img; img.alt = ""; } else { img.muted = true; img.preload = "metadata"; img.src = url(c.file) + "#t=" + ((c.a || 0) + 0.5); }
       label.textContent = c.name + (c.b ? "  " + time(c.a) + "–" + time(c.b) : "");
       card.appendChild(img); card.appendChild(label);
       button(card, "Play", function () {
@@ -110,7 +129,7 @@
             $("people").innerHTML = "";
             run(file, p, function (t) {
               p.cuts.forEach(function (cut, k) { lib.unshift({ file: file, name: name, a: cut[0], b: cut[1], path: t.paths[k], img: "data:image/jpeg;base64," + p.img }); });
-              save(); show(); say(p.cuts.length + " tracked clips saved."); $("tab-lib").click();
+              save(); show(); say(p.cuts.length + " tracked clips saved."); $("tab-lib").click(); redo();
             });
           });
           b.innerHTML = '<img src="data:image/jpeg;base64,' + p.img + '" alt="Person">';
@@ -125,4 +144,5 @@
   $("tab-lib").onclick = function () { view(false); };
   $("tab-track").onclick = function () { view(true); };
   show();
+  if (cep && host) setTimeout(redo, 1200);
 })();
