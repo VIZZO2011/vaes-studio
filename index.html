@@ -46,11 +46,8 @@
     <button class="tab active" data-tab="home" role="tab">Home</button>
     <button class="tab" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
     <button class="tab" data-tab="clips" role="tab">Clips</button>
-    <button class="tab" data-tab="captions" role="tab">Captions</button>
-    <button class="tab" data-tab="autoedit" role="tab">Auto Edit</button>
     <button class="tab" data-tab="beats" role="tab"><i class="tab-ico" aria-hidden="true">&#9835;</i>Auto Beats</button>
     <button class="tab" data-tab="flow" role="tab"><i class="tab-ico" aria-hidden="true">&#8765;</i>Flow</button>
-    <button class="tab" data-tab="auto" role="tab"><i class="tab-ico" aria-hidden="true">&#10022;</i>Auto Edit</button>
     <span class="tab-glide" aria-hidden="true"></span>
   </nav>
 
@@ -78,27 +75,6 @@
       <video id="cl-video" controls hidden></video>
       <div id="cl-lib"><button class="forge-button" id="cl-add">Add clips</button><div id="cl-list"></div></div>
       <div id="cl-track" hidden><button class="forge-button" id="cl-long">Add long video</button><div id="cl-people"></div></div>
-    </section>
-    <section id="tab-captions" class="tabpane">
-      <div class="cap-set">
-        <label>Words per caption<select id="cap-words"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></label>
-        <label>Style<select id="cap-style"><option value="clean">White</option><option value="outline">White, black outline</option></select></label>
-      </div>
-      <button class="forge-button" id="cap-generate">Caption</button>
-      <p class="note" id="cap-msg" role="status">Select a clip with speech in your timeline, then press Caption.</p>
-    </section>
-    <section id="tab-autoedit" class="tabpane">
-      <div id="ae-styles"></div>
-      <button class="mini" id="ae-add">Add style from project file</button>
-      <label><input type="checkbox" id="ae-intro"> Has an intro</label>
-      <label><input type="checkbox" id="ae-loop" checked> Ends with a loop</label>
-      <label><input type="checkbox" id="ae-shake" checked> Shakes</label>
-      <label><input type="checkbox" id="ae-flash" checked> Flashes</label>
-      <label><input type="checkbox" id="ae-colour" checked> Colour boost</label>
-      <p id="ae-count">0 clips, 0 beat markers</p>
-      <button class="forge-button" id="ae-go">Generate edit</button>
-      <button class="mini" id="ae-remove">Remove generated edit</button>
-      <p class="note" id="ae-msg" role="status"></p>
     </section>
     <section id="tab-tracker" class="tabpane">
       <p class="pane-intro">Click a footage layer in the timeline. Its preview pops up here with a box on each face &mdash; <strong>click a box</strong> to track that person.</p>
@@ -243,37 +219,6 @@
       <p class="note">Click a preset to load it, double-click to apply it straight to the selected keyframes.</p>
     </section>
 
-    <!-- ============ AUTO EDIT ============ -->
-    <section id="tab-auto" class="tabpane">
-      <p class="pane-intro">Pre-compose every video footage or composition clip in the active composition, then apply your four approved presets to each resulting composition layer. Their effect and transform keyframes are retimed to each clip.</p>
-      <div class="card clip-picker-card">
-        <div class="clip-picker-head"><div class="module-label"><i class="tick" aria-hidden="true"></i>Choose clips individually</div><button class="mini" id="clip-refresh" type="button">Find clips</button></div>
-        <p class="note">Clips are numbered in timeline order. Choose an individual effect to apply to the selected pre-composed clip. These effects are separate from the all-clips presets.</p>
-        <div class="clip-number-list" id="clip-number-list"><span class="note">Click Find clips to scan the active composition.</span></div>
-        <div class="auto-rule"><span>SELECTED CLIP</span><strong id="clip-selected-name">None</strong></div>
-        <div class="auto-rule"><span>BOUNCE IN / OUT</span><strong>In starts at the clip start. Out ends on the last visible frame; keyframe spacing stays unchanged.</strong></div>
-        <div class="auto-rule"><span>RIPPLE</span><strong>Applies Ripple directly to the pre-composed clip at its start</strong></div>
-        <div class="clip-effect-actions" aria-label="Apply an effect to the selected clip">
-          <button class="clip-effect-action" id="clip-bounce-in" type="button" disabled>VAES Bounce In</button>
-          <button class="clip-effect-action" id="clip-bounce-out" type="button" disabled>VAES Bounce Out</button>
-          <button class="clip-effect-action" id="clip-ripple" type="button" disabled>VAES Ripple</button>
-        </div>
-        <div id="clip-report" class="auto-report" hidden></div>
-      </div>
-      <div class="module-label"><i class="tick" aria-hidden="true"></i>Approved presets — Twixtor, Pre Shake, Zoom In/Out + Zoom Out/In</div>
-      <div class="card auto-preset-card">
-        <div class="auto-rule"><span>APPLY TO</span><strong>Every video footage or composition clip in the active composition</strong></div>
-        <div class="auto-rule"><span>PRE-COMPOSE</span><strong>Each clip becomes its own composition before effects are added</strong></div>
-        <div class="auto-rule"><span>TWIXTOR</span><strong>Starts at the clip's in-point; keyframes span the clip</strong></div>
-        <div class="auto-rule"><span>PRE SHAKE</span><strong>Starts one frame before the clip; keyframes span through the clip's end</strong></div>
-        <div class="auto-rule"><span>ZOOM</span><strong>Alternates In/Out, then Out/In in timeline order; keyframes span the clip</strong></div>
-        <div class="auto-rule"><span>STRENGTH</span><strong>Use each preset's authored effect values</strong></div>
-        <p class="note">All four .ffx files are bundled unchanged. Zoom presets alternate by clip and are skipped if already applied by Auto Edit. Pre Shake requires Sapphire S_Shake. The whole run is one After Effects undo step.</p>
-      </div>
-      <button class="forge-button wide" id="auto-run" type="button"><span>Apply approved presets to all clips</span><span>&#10022;</span></button>
-      <div id="auto-report" class="auto-report" hidden></div>
-    </section>
-
   </main>
 
   <footer class="statusbar"><i class="status-dot" aria-hidden="true"></i><span id="status">Ready.</span></footer>
@@ -312,7 +257,5 @@
 <script src="js/hole.js"></script>
 <script src="js/smooth.js"></script>
 <script src="js/clips.js"></script>
-<script src="js/captions.js"></script>
-<script src="js/autoedit.js"></script>
 </body>
 </html>
