@@ -46,6 +46,7 @@
     <button class="tab active" data-tab="home" role="tab">Home</button>
     <button class="tab" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
     <button class="tab" data-tab="clips" role="tab">Clips</button>
+    <button class="tab" data-tab="captions" role="tab">Captions</button>
     <button class="tab" data-tab="beats" role="tab"><i class="tab-ico" aria-hidden="true">&#9835;</i>Auto Beats</button>
     <button class="tab" data-tab="flow" role="tab"><i class="tab-ico" aria-hidden="true">&#8765;</i>Flow</button>
     <span class="tab-glide" aria-hidden="true"></span>
@@ -75,6 +76,15 @@
       <video id="cl-video" controls hidden></video>
       <div id="cl-lib"><button class="forge-button" id="cl-add">Add clips</button><div id="cl-list"></div></div>
       <div id="cl-track" hidden><button class="forge-button" id="cl-long">Add long video</button><div id="cl-people"></div></div>
+    </section>
+    <section id="tab-captions" class="tabpane">
+      <div class="cap-stage" aria-hidden="true"><b id="cap-sample"></b></div>
+      <fieldset><legend>Style</legend><div class="cap-pills"><label><input type="radio" name="cap-style" value="clean" checked><span>Clean</span></label><label><input type="radio" name="cap-style" value="outline"><span>Outline</span></label><label><input type="radio" name="cap-style" value="glow"><span>Glow</span></label><label><input type="radio" name="cap-style" value="yellow"><span>Yellow</span></label></div></fieldset>
+      <fieldset><legend>Words at a time</legend><div class="cap-pills"><label><input type="radio" name="cap-words" value="1"><span>1</span></label><label><input type="radio" name="cap-words" value="2"><span>2</span></label><label><input type="radio" name="cap-words" value="3" checked><span>3</span></label><label><input type="radio" name="cap-words" value="4"><span>4</span></label><label><input type="radio" name="cap-words" value="6"><span>6</span></label><label><input type="checkbox" id="cap-caps"><span>ALL CAPS</span></label></div></fieldset>
+      <div id="cap-pick">Click a clip in your timeline</div>
+      <button class="forge-button" id="cap-go" type="button" disabled><span>Caption</span></button>
+      <p class="note" id="cap-msg" role="status">I'll listen to that clip and put the words on it.</p>
+      <button class="mini" id="cap-remove" type="button">Remove captions</button>
     </section>
     <section id="tab-tracker" class="tabpane">
       <p class="pane-intro">Click a footage layer in the timeline. Its preview pops up here with a box on each face &mdash; <strong>click a box</strong> to track that person.</p>
@@ -257,5 +267,6 @@
 <script src="js/hole.js"></script>
 <script src="js/smooth.js"></script>
 <script src="js/clips.js"></script>
+<script src="js/captions.js"></script>
 </body>
 </html>
