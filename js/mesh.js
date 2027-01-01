@@ -19,7 +19,7 @@
     });
     for (i = 0; i < N; i++) {
       var near = 1 - Math.abs(y[i] - scan) / 20; if (near <= 0 || z[i] < -40) continue;
-      c.globalAlpha = near; c.fillStyle = "#ffb488"; c.fillRect(x[i] - 1.3, y[i] - 1.3, 2.6, 2.6);
+      c.globalAlpha = near; c.fillStyle = (window.vaesTheme && window.vaesTheme.ink || ["#ffb488"])[0]; c.fillRect(x[i] - 1.3, y[i] - 1.3, 2.6, 2.6);
     }
     c.globalAlpha = 1;
     var g = c.createLinearGradient(W * 0.2, 0, W * 0.8, 0); g.addColorStop(0, "rgba(255,180,136,0)"); g.addColorStop(0.5, "rgba(255,214,186,.95)"); g.addColorStop(1, "rgba(232,96,128,0)");

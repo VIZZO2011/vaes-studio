@@ -1,0 +1,113 @@
+/* Themes: the same layout in other materials. Each is body.t-<name>; with none of them on, the original look is untouched. */
+/* ---- shared by every theme ---- */
+.themed{--hot:rgb(var(--ht));--peach:rgb(var(--pk));--rose:rgb(var(--rs));--dusk:rgb(var(--dk));--horizon:linear-gradient(90deg,var(--dusk),var(--rose) 28%,var(--peach) 52%,var(--hot) 70%,var(--peach) 88%,var(--rose));color:var(--ink)}
+.themed .set-accent{display:none}
+.themed .forge-button:not(:disabled),.themed .tab.active,.themed .cl-switch button.on,.themed #cl-list .mini:nth-of-type(2){color:var(--on)!important}
+.themed .tab-glide,.themed .cl-switch button.on,.themed #cl-list .mini:nth-of-type(2){background:var(--chrome)!important}
+.themed .switch:checked,.themed .cap-blur input:checked{background:linear-gradient(90deg,var(--rose),var(--peach))!important}
+
+/* ---- Prism: black glass with an oil-slick edge, like light through the black hole ---- */
+.t-prism{--ht:255,255,255;--pk:196,255,226;--rs:255,150,190;--dk:255,214,120;--on:#121214;--line:#ffffff30;--holo:linear-gradient(100deg,#ffd9a8,#ff9fc0 18%,#f7e6ff 34%,#b9ffe2 52%,#fff6b0 68%,#ffb0a0 84%,#ffe9f4);
+--chrome:linear-gradient(178deg,#ffffffe6 0%,#ffffff59 24%,#ffffff26 58%,#0000004d 76%,#ffffff73 84%,#fff 100%),var(--holo)}
+.t-prism{background:#000!important}.t-prism::before{filter:grayscale(1) contrast(1.5) brightness(.62)}.t-prism #app::before{background:radial-gradient(60% 60% at 18% 0,#ffb0a02b,transparent 70%),radial-gradient(60% 60% at 84% 0,#b9ffe226,transparent 70%)}
+.t-prism .hole canvas{filter:saturate(.35) brightness(1.25) contrast(1.1)}
+.t-prism .orb,.t-prism .au-pack,.t-prism .cap-stage,.t-prism .stage{box-shadow:0 0 0 1px #0000,0 20px 40px -20px #000!important;border:1.500px solid transparent!important;background-clip:padding-box,border-box!important;background-origin:padding-box,border-box!important;background-image:linear-gradient(#050506,#0b0b0d),var(--holo)!important}
+.t-prism .tab-glide,.t-prism .forge-button{box-shadow:0 0 0 1px #fff8,0 8px 24px -6px #b9ffe273,0 2px 5px #000a!important}
+
+/* ---- Blood: wet red chrome on black ---- */
+.t-blood{--ht:255,196,188;--pk:255,74,66;--rs:196,10,26;--dk:92,0,14;--on:#fff4f2;--ink:#f8eeec;--soft:#c3a6a3;--line:#ff5a5026;--chrome:linear-gradient(178deg,#ff9b90 0%,#f0342f 20%,#b90b18 58%,#5d000c 77%,#a80a17 84%,#ff6a5e 100%)}
+.t-blood{background:#0a0203!important}.t-blood::before{filter:sepia(1) hue-rotate(-50deg) saturate(5.5) brightness(.62) contrast(1.15)}.t-blood #app::before{background:radial-gradient(85% 75% at 50% 0,#e1122a3d,#5a000f1f 50%,transparent 78%)}
+.t-blood .hole canvas{filter:hue-rotate(-20deg) saturate(1.7) brightness(.95)}.t-blood .head-logo{filter:sepia(1) hue-rotate(-50deg) saturate(3.4) brightness(.98) contrast(1.1)}
+.t-blood #hm-week .done b{background:radial-gradient(circle at 36% 26%,#ffb3aa,#e2242a 34%,#8d0613 74%,#c21220)!important;color:#fff!important}
+
+/* ---- Gold: black lacquer and poured gold ---- */
+.t-gold{--ht:255,240,200;--pk:236,196,110;--rs:176,122,42;--dk:92,58,16;--on:#231703;--ink:#f6efe0;--soft:#bcae92;--line:#ecc46e2e;--chrome:linear-gradient(178deg,#fff7dc 0%,#f6dc9a 22%,#d7a94d 60%,#83591a 77%,#c8963c 83%,#fff0c4 100%)}
+.t-gold{background:#080704!important}.t-gold::before{filter:sepia(1) hue-rotate(-4deg) saturate(1.9) brightness(.72) contrast(1.15)}.t-gold #app::before{background:radial-gradient(85% 75% at 50% 0,#ecc46e2e,#7a4f1414 50%,transparent 78%)}
+.t-gold .hole canvas{filter:sepia(.75) saturate(1.7) brightness(1.02)}.t-gold .head-logo{filter:sepia(1) hue-rotate(-4deg) saturate(1.9) brightness(1.02)}
+.t-gold #hm-week .done b{background:radial-gradient(circle at 36% 26%,#fffbe8,#f0cf82 36%,#a87423 76%,#dcae55)!important;color:#231703!important}
+
+/* ---- Moss: dark greenhouse glass, lime light ---- */
+.t-moss{--ht:244,255,200;--pk:196,232,104;--rs:96,158,72;--dk:38,84,58;--on:#12200a;--ink:#eef4e6;--soft:#a5b59b;--line:#cdec9226;--chrome:linear-gradient(178deg,#fbffe6 0%,#dcf3a0 22%,#a9d255 60%,#47702a 77%,#8fbb45 83%,#f2ffd0 100%)}
+.t-moss{background:#050a06!important}.t-moss::before{filter:sepia(1) hue-rotate(52deg) saturate(2.1) brightness(.62) contrast(1.15)}.t-moss #app::before{background:radial-gradient(85% 75% at 50% 0,#a9d2552e,#26543a1f 50%,transparent 78%)}
+.t-moss .hole canvas{filter:sepia(1) hue-rotate(38deg) saturate(2.1) brightness(1)}.t-moss .head-logo{filter:sepia(1) hue-rotate(36deg) saturate(1.5) brightness(1.02)}
+.t-moss #hm-week .done b{background:radial-gradient(circle at 36% 26%,#fbffe6,#cbea80 36%,#5d8d33 76%,#a9d255)!important;color:#12200a!important}
+
+/* ---- light materials share these surfaces ---- */
+.lit .body{scrollbar-color:#0003 transparent}.lit ::-webkit-scrollbar-thumb{background:#0003!important}
+.lit .tabs{background:var(--card)!important;border-color:var(--line)!important;box-shadow:var(--dip)!important}.lit .tab{color:var(--soft)!important}.lit .tab:hover{color:var(--ink)!important}.lit .tab.active{color:var(--on)!important}
+.lit .reload-button,.lit .settings-btn,.lit .set-close{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important;box-shadow:var(--lift)!important}.lit .version-chip,.lit .head-sub,.lit .statusbar{color:var(--soft)!important}
+.lit .mini{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important;box-shadow:var(--lift)!important}.lit .mini.quiet{background:none!important;border-color:transparent!important;box-shadow:none!important;color:var(--soft)!important}
+.lit .card,.lit .tr-selected,.lit .cap-card,.lit .au-step,.lit .set-section,.lit .cl-how,.lit .cl-empty,.lit #hm-space,.lit #tab-clips #cl-list>div,.lit #cap-pick{background:var(--card)!important;border-color:var(--line)!important;box-shadow:var(--lift)!important}
+.lit .cl-switch{background:var(--well)!important;border-color:var(--line)!important}.lit .cl-switch button{color:var(--soft)!important}.lit .cl-switch button.on{color:var(--on)!important}
+.lit .switch,.lit .cap-blur input{background:var(--well)!important;border-color:var(--line)!important}
+.lit #hm-stats b,.lit #sp-free,.lit .au-gh b,.lit .tr-selected-text,.lit .tr-selected-ico,.lit .field>span,.lit .field-value,.lit .field-value *,.lit h3,.lit .hi b{color:var(--ink)!important}.lit .orb h3,.lit .cap-stage #cap-name,.lit .au-pick b{color:#fff!important}
+.lit #hm-stats div+div,.lit #au-fx,.lit .au-group+.au-group,.lit #au-fx>.note,.lit .toggle-row+.toggle-row,.lit .set-head,.lit .set-foot,.lit .cap-card .cap-fx,.lit .cap-card .cap-blur+.cap-blur{border-color:var(--line)!important}
+.lit #hm-week b{background:var(--card)!important;border-color:var(--line)!important;color:var(--soft)}.lit .note{color:var(--soft)}
+.lit .forge-button:disabled{background:var(--well)!important;color:var(--soft)!important}.lit #au-go:disabled,.lit #cap-go:disabled{background:linear-gradient(90deg,#fff0 var(--done,0%),var(--well) 0),var(--horizon)!important}.lit #au-go:disabled>span{color:var(--ink)!important;text-shadow:none}
+.lit .au-style,.lit .au-pills button,.lit .au-more,.lit .au-clip{background:var(--card)!important;border-color:var(--line)!important;color:var(--soft)}.lit .au-pills button[aria-pressed=true]{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+.lit .au-n{border-color:var(--line)!important;color:var(--ink)}.lit .au-step.next{border-color:var(--ink)!important}
+.lit #mu-bar{background:var(--card)!important;border-color:var(--line)!important;box-shadow:var(--lift)!important}.lit #mu-sheet,.lit .set-drawer{background:var(--sheet)!important;border-color:var(--line)!important}.lit .mu-b{color:var(--ink)}.lit .mu-duck{background:var(--card)!important;border-color:var(--line)!important}.lit #mu-glow{opacity:.18}
+.lit #ping{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 18px 36px -12px #0006}.lit .ping-words b{color:var(--ink)}.lit input[type=text],.lit input[type=search],.lit #cap-words input{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.lit .au-do.ready{background:linear-gradient(transparent,var(--fade) 26%)!important}.lit .orb-foot small{color:#d8d8dc}
+
+/* ---- Silver: polished metal, black glass screens ---- */
+.t-silver{--ht:255,255,255;--pk:255,150,118;--rs:226,66,104;--dk:120,122,130;--ink:#141518;--soft:#5b5e66;--line:#0000001f;--card:linear-gradient(#ffffffeb,#f0f1f3e0);--well:#d3d5da;--on:#fff;--fade:#dcdee2f5;--sheet:linear-gradient(100deg,#cfd1d6,#f7f8f9 40%,#d9dbdf);
+--lift:inset 0 1px 0 #fff,0 1px 0 #fff9,0 6px 14px -8px #0008;--dip:inset 0 2px 5px #0003,0 1px 0 #fff;--chrome:linear-gradient(178deg,#63666d 0%,#26272b 22%,#08080a 60%,#4b4e55 78%,#141518 84%,#8b8e96 100%)}
+.t-silver{background:linear-gradient(101deg,#a9acb2 0,#eceef0 11%,#c9ccd1 27%,#fafbfb 47%,#bfc2c7 68%,#f0f1f3 88%,#a2a5ab)!important}.t-silver::before{display:none!important}.t-silver #app::before{height:100%;background:repeating-linear-gradient(91deg,#fff0 0 1px,#00000009 1px 2px)}
+.t-silver .head-logo{filter:contrast(1.5) brightness(.5)}.t-silver .logo-fx>i{display:none}
+.t-silver .forge-button:not(:disabled),.t-silver .tab-glide{box-shadow:0 0 0 1px #000,0 1px 0 1px #fff,0 8px 16px -8px #000b!important}
+.t-silver .orb,.t-silver .au-pack,.t-silver .cap-stage,.t-silver .stage{box-shadow:0 0 0 1px #3a3c40,0 0 0 4px #f4f5f6,0 0 0 5px #8a8d93,0 14px 22px -12px #000a!important}
+.t-silver #hm-week .done b{background:radial-gradient(circle at 36% 26%,#8d9098,#1c1d20 46%,#050506 80%,#3b3d43)!important;color:#fff!important}.t-silver .au-n{background:#fff}
+
+/* ---- Photocopy: toner on paper, one hot pink ---- */
+.t-copy{--ht:255,63,147;--pk:255,63,147;--rs:255,63,147;--dk:255,63,147;--ink:#000;--soft:#4a4a4a;--line:#000;--card:#fff;--well:#fff;--on:#fff;--fade:#fffffff5;--sheet:#fff;--lift:none;--dip:none;--chrome:linear-gradient(#000,#000)}
+.t-copy{background:#fff!important}.t-copy::before{opacity:.32!important;filter:grayscale(1) invert(1) contrast(2.4) brightness(1.15)}
+.t-copy #app::before{height:100%;background:radial-gradient(#0002 .7px,#0000 1px) 0 0/4px 4px}
+.t-copy #app *:not(#hm-week b):not(.reload-button):not(.settings-btn):not(.switch):not(input):not(#hm-pfp):not(.mu-art){border-radius:0!important}
+.t-copy .tabs,.t-copy .mini,.t-copy .au-step,.t-copy .cap-card,.t-copy .card,.t-copy .tr-selected,.t-copy .set-section,.t-copy .cl-switch,.t-copy #hm-space,.t-copy #mu-bar,.t-copy #cap-pick,.t-copy #tab-clips #cl-list>div{border-width:2px!important}.t-copy .mini.quiet{border-width:0!important}
+.t-copy .head-logo{filter:grayscale(1) contrast(4) brightness(.55)}.t-copy .logo-fx>i,.t-copy .logo-fx>b{display:none}
+.t-copy .orb,.t-copy .au-pack,.t-copy .cap-stage,.t-copy .stage{box-shadow:none!important;border:2px solid #000!important;position:relative}
+.t-copy .hole canvas,.t-copy .au-pack video,.t-copy #cl-list img,.t-copy .au-clip video{filter:grayscale(1) contrast(1.9) brightness(1.15)}
+.t-copy .orb::after,.t-copy .au-pack::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(#000 .9px,#0000 1.3px) 0 0/3.5px 3.5px,radial-gradient(#fff .7px,#0000 1px) 1.75px 1.75px/3.5px 3.5px;mix-blend-mode:overlay;opacity:.9}
+.t-copy .au-pick,.t-copy .orb-foot,.t-copy .hole b{z-index:2}.t-copy .forge-button:not(:disabled),.t-copy .tab-glide{box-shadow:none!important}.t-copy .forge-button::after{display:none}
+.t-copy #hm-week .done b{background:#000!important;color:#fff!important;border-color:#000!important;box-shadow:none!important}.t-copy #hm-week .today b{background:#ff3f93!important;color:#000!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #000!important}
+.t-copy #hm-total,.t-copy .orb-foot small{color:#fff!important}.t-copy .done .au-n{background:#ff3f93!important;border-color:#000!important}
+
+/* the sliding tab bead has words on it, so it never gets chrome's dark band */
+.themed .tab-glide{background:var(--bead,var(--chrome))!important}
+.t-prism{--bead:linear-gradient(178deg,#ffffffd9,#ffffff66 30%,#ffffff3d 70%,#ffffffb3),var(--holo)}.t-blood{--bead:linear-gradient(178deg,#ff8377,#e62a2a 26%,#b10a17 80%,#d2202a)}.t-gold{--bead:linear-gradient(178deg,#fff7dc,#f3d68f 30%,#d9ae55 82%,#eccb80)}.t-moss{--bead:linear-gradient(178deg,#fbffe6,#d8f098 30%,#aed75c 82%,#cdeb86)}
+.t-silver,.t-copy{--bead:var(--chrome)}
+.t-blood .hole canvas{filter:sepia(1) hue-rotate(-48deg) saturate(4.2) brightness(.92) contrast(1.1)}
+.themed .next .au-n,.themed .done .au-n{background:var(--bead)!important;color:var(--on)!important}
+.lit #hm-pfp{color:#fff!important}.lit .orb-foot,.lit .orb-foot small,.lit .hole b{color:#f1f1f3!important}
+.t-copy .next .au-n{background:#000!important}.t-copy .done .au-n{background:#ff3f93!important;color:#000!important}
+.t-copy .on>.au-pick i{background:#ff3f93!important;color:#000!important;border-color:#000!important}
+
+/* words on chrome take the theme's own colour everywhere */
+.themed #cap-go:not(:disabled),.themed #ping-go,.themed .stage li::before,.themed #newver-go{color:var(--on)!important}.themed .stage li::before{background:var(--bead)!important}
+/* screens stay dark on the light materials, so they keep light words */
+.lit .stage{background:radial-gradient(70% 50% at 50% 34%,#2b2c31,transparent 75%),#0b0b0d!important}.lit .stage li,.lit .stage li:first-child{color:#f1f1f3!important}.lit .stage li+li{border-color:#ffffff26!important}.lit .stage li::before{background:#f1f1f3!important;color:#0b0b0d!important}
+.lit #cl-list>div>span{color:#fff!important}.lit #cl-list .mini:nth-of-type(1){background:#000a!important;border-color:#fff9!important}.lit #cl-list .mini:nth-of-type(3){background:#fffffff0!important;color:#000!important;box-shadow:none!important}
+.lit #newver{--ink:#f4f2f0;--soft:#b9b8bd;color:var(--ink)}.lit .set-drawer{color:var(--ink)}.lit .set-title,.lit .set-label,.lit .toggle-row>span,.lit .set-row,.lit .mi-row>span,.lit .swatch[aria-checked=true]{color:var(--ink)!important}
+.lit #mu-sheet h3,.lit #mu-sheet .cap-blur span,.lit #mu-sheet .mu-vol span,.lit #mu-T{color:var(--ink)!important}.lit #mu-A,.lit .mu-seek span{color:var(--soft)!important}.lit .cl-how b{color:var(--ink)!important}
+.t-copy #cl-list .mini:nth-of-type(1){border-radius:50%!important}
+.t-prism #splash canvas{filter:saturate(.5) brightness(1.1)}.t-blood #splash canvas{filter:sepia(.9) hue-rotate(-48deg) saturate(3.4)}.t-gold #splash canvas{filter:sepia(.8) saturate(1.6)}.t-moss #splash canvas{filter:sepia(1) hue-rotate(38deg) saturate(2)}.lit #splash canvas{filter:grayscale(1) contrast(1.15)}
+
+/* ---- choosing one ---- */
+#set-themes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 9px;margin-top:4px}
+#set-themes button{display:flex;flex-direction:column;gap:6px;align-items:center;padding:0;font-size:13px;color:var(--soft);border-radius:14px}
+#set-themes i{position:relative;width:100%;height:52px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line);transition:transform .25s cubic-bezier(.2,1.5,.4,1),box-shadow .2s}#set-themes u{position:absolute;left:16%;right:16%;bottom:10px;height:13px;border-radius:7px}
+#set-themes button:hover i{transform:translateY(-2px)}#set-themes button:active i{transform:scale(.95)}
+#set-themes [aria-checked=true]{color:var(--ink)}#set-themes [aria-checked=true] i{box-shadow:0 0 0 2px var(--card,#131317),0 0 0 4px var(--peach)}.t-copy #set-themes [aria-checked=true] i,.t-silver #set-themes [aria-checked=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--peach)}
+.th-classic{background:radial-gradient(80% 70% at 50% 0,#ffb48873,#e8608026 55%,transparent),#0a0a0c}.th-classic u{background:linear-gradient(178deg,#fff,#cdd0d8 64%,#7d818b 77%,#f4f5f7)}
+.th-prism{background:linear-gradient(115deg,#ffb0a04d,transparent 40%,#b9ffe24d),#000}.th-prism u{background:linear-gradient(100deg,#ffd9a8,#ff9fc0 22%,#f7e6ff 40%,#b9ffe2 58%,#fff6b0 76%,#ffb0a0)}
+.th-blood{background:radial-gradient(80% 70% at 50% 0,#e1122a99,transparent),#140305}.th-blood u{background:linear-gradient(178deg,#ff9b90,#f0342f 26%,#b90b18 60%,#5d000c 78%,#ff6a5e)}
+.th-gold{background:radial-gradient(80% 70% at 50% 0,#ecc46e73,transparent),#0b0906}.th-gold u{background:linear-gradient(178deg,#fff7dc,#f6dc9a 22%,#d7a94d 60%,#83591a 77%,#fff0c4)}
+.th-moss{background:radial-gradient(80% 70% at 50% 0,#a9d25573,transparent),#060c07}.th-moss u{background:linear-gradient(178deg,#fbffe6,#dcf3a0 22%,#a9d255 60%,#47702a 77%,#f2ffd0)}
+.th-silver{background:linear-gradient(101deg,#a9acb2,#eceef0 20%,#c9ccd1 38%,#fafbfb 58%,#bfc2c7)}.th-silver u{background:linear-gradient(178deg,#63666d,#26272b 22%,#08080a 60%,#4b4e55 78%,#8b8e96)}
+.th-copy{background:radial-gradient(#0005 .9px,#0000 1.2px) 0 0/4.500px 4.500px,#fff}.th-copy u{background:linear-gradient(90deg,#000 62%,#ff3f93 0)}
+.th-pour{position:fixed;inset:0;z-index:95;pointer-events:none;clip-path:circle(0 at var(--x) var(--y));animation:mi-pour .44s cubic-bezier(.5,0,.7,.4) forwards;transition:opacity .36s}.th-pour.gone{opacity:0}
+.t-silver #ping{background:linear-gradient(#fff,#eef0f2)}.t-copy #ping{border-radius:0;box-shadow:0 0 0 2px #000,8px 8px 0 #000}.t-copy #ping::before{display:none}.t-copy #ping-go{border-radius:0}
+.lit #newver{--chrome:linear-gradient(178deg,#fff 0%,#e9ebf0 26%,#cdd0d8 64%,#7d818b 77%,#b4b8c1 82%,#f4f5f7 100%);--on:#131418}
+.lit .au-pills button[aria-pressed=true],.lit .au-pills button[aria-pressed=true] small{color:#fff!important}.lit .au-clip .au-x{background:#fff!important;color:#000!important}
+.themed .done .au-n{color:transparent!important}.themed .done .au-n::after{background:var(--on)!important}.t-copy .done .au-n::after{background:#000!important}

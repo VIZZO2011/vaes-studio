@@ -83,13 +83,13 @@
   function waiting() { var s = document.getElementById("splash"); if (s && !s.querySelector(".mi-wait")) s.appendChild(el("mi-wait", cat("berry", true) + "<i></i><i></i><i></i><i></i>")); }
   function set(v, from) {
     on = v; try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {}
-    function flip() { if (v) build(); body.classList.toggle("mimi", v); window.dispatchEvent(new Event("resize")); }
+    function flip() { if (v) build(); body.classList.toggle("mimi", v); if (window.vaesTheme) window.vaesTheme.sync(); window.dispatchEvent(new Event("resize")); }
     if (!from || calm()) return flip();
     // the new look pours out of the switch
     var r = from.getBoundingClientRect(), w = el("mi-pour" + (v ? "" : " back")); w.style.setProperty("--x", r.left + r.width / 2 + "px"); w.style.setProperty("--y", r.top + r.height / 2 + "px"); body.appendChild(w);
     setTimeout(flip, 430); setTimeout(function () { w.classList.add("gone"); if (v && hero) squish(hero); }, 480); setTimeout(function () { w.remove(); }, 900);
   }
-  if (on) { build(); body.classList.add("mimi"); waiting(); }
+  if (on) { build(); body.classList.add("mimi"); if (window.vaesTheme) window.vaesTheme.sync(); waiting(); }
   var sw = document.getElementById("set-mimi");
   if (sw) { sw.checked = on; sw.onchange = function () { set(this.checked, this); }; $(".mi-row i").innerHTML = head("berry"); document.getElementById("set-reset").addEventListener("click", function () { if (on) { sw.checked = false; set(false, sw); } }); }
   window.vaesMimi = { cat: cat, head: head, dog: dog, pup: pup, set: function (v) { if (sw) sw.checked = v; set(v); } };

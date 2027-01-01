@@ -247,7 +247,7 @@
   function view() { var end = (st.song && st.song.b) || audio.duration || SPAN; return Math.max(0, Math.min(audio.currentTime - SPAN * 0.35, Math.max(0, end - SPAN))); }
   function tick() { cancelAnimationFrame(raf); draw(); if (!audio.paused && $("go").offsetParent) raf = requestAnimationFrame(tick); else if (!audio.paused) { audio.pause(); } }
   function fit(c) { var r = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.getAttribute("height"); if (!c._h) c._h = h; if (c.width !== w * r) { c.width = w * r; c.height = c._h * r; c.style.height = c._h + "px"; } var g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, c._h); return { g: g, w: w, h: c._h }; }
-  function draw() { var TC = document.body.classList.contains("mimi") ? ["#f4718f", "#cf356044", "#7a2740", "#f28f5c"] : ["#ffb488", "#ffffff66", "#fff", "#e86080"];
+  function draw() { var TC = document.body.classList.contains("mimi") ? ["#f4718f", "#cf356044", "#7a2740", "#f28f5c"] : (window.vaesTheme && window.vaesTheme.ink) || ["#ffb488", "#ffffff66", "#fff", "#e86080"];
     if (!st.song || !$("wave").clientWidth) return;
     var c = fit($("wave")), a = view(), px = c.w / SPAN, x, i, g = c.g, end = st.song.b || audio.duration || 1;
     for (x = 0; x < c.w; x += 3) {

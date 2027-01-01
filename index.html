@@ -13,9 +13,11 @@
 <link rel="stylesheet" href="css/splash.css">
 <link rel="stylesheet" href="css/ping.css">
 <link rel="stylesheet" href="css/mimi.css">
+<link rel="stylesheet" href="css/themes.css">
 </head>
 <body>
 <div id="splash"><canvas aria-hidden="true"></canvas><p role="status">Loading...</p></div>
+<script src="js/themes.js"></script>
 <script src="js/splash.js"></script>
 <div class="ambient ambient-one"></div>
 <div class="ambient ambient-two"></div>
@@ -315,6 +317,10 @@
       <button class="set-close" id="set-close" type="button" title="Close" aria-label="Close settings">&#10005;</button>
     </div>
     <div class="set-body">
+      <section class="set-section th-set">
+        <span class="set-label">Theme</span>
+        <div id="set-themes" role="radiogroup" aria-label="Theme"></div>
+      </section>
       <section class="set-section mi-set">
         <label class="toggle-row mi-row"><i aria-hidden="true"></i><span>Mimi<small>Jelly cats and dogs</small></span><input type="checkbox" class="switch" id="set-mimi"></label>
       </section>
