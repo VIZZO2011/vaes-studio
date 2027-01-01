@@ -1,0 +1,46 @@
+/* Auto Edit tab */
+.tabs .tab[data-tab=auto]{display:flex!important}
+.tabs .tab{flex:1 1 auto!important;padding:8px 5px!important;font-size:12px!important;white-space:nowrap}
+body[data-at=auto]::before{transform:translate3d(8%,1%,0)}
+#tab-auto.active{gap:10px}
+#tab-auto>*{flex-shrink:0;margin:0}
+#tab-auto h3{margin:0;font-size:19px;color:var(--ink)}
+.au-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px!important}
+#tab-auto .cl-empty{padding:24px 20px}
+#au-styles{display:flex;flex-wrap:wrap;gap:8px}
+#au-styles .cl-empty{flex:1}
+.au-style{display:flex;align-items:center;max-width:100%;border-radius:22px;background:var(--glass);border:1px solid var(--line)}
+.au-style>button:first-child{min-width:0;padding:9px 4px 9px 16px;border:0;background:none;color:var(--soft);font-size:14px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.au-style.on{border-color:var(--peach);box-shadow:0 0 14px -4px var(--peach)}.au-style.on>button:first-child{color:#fff}
+.au-x{flex:none;padding:6px 12px 6px 8px;border:0;background:none;color:var(--soft);font-size:11px;cursor:pointer}.au-x:hover{color:#fff}
+#au-fx{display:grid;gap:12px}#au-fx:empty{display:none}#au-fx .note{margin:0}
+.au-gh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.au-gh b{font-size:14px;color:var(--ink)}
+.au-all{padding:2px 0;border:0;background:none;color:var(--soft);font-size:12px;cursor:pointer}.au-all:hover{color:var(--peach)}
+.au-pills{display:flex;flex-wrap:wrap;gap:6px}
+.au-pills button{display:flex;align-items:center;gap:6px;min-height:30px;padding:5px 12px;border-radius:16px;border:1px solid var(--line);background:#0a0b0dcc;color:#8f8e94;font:500 12.5px "Segoe UI",Arial,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.au-pills button[aria-pressed=true]{background:linear-gradient(160deg,#ffffff47,#ffffff14 60%,#ffffff2b);border-color:var(--peach);color:#fff}
+.au-pills button:hover:not(:disabled){border-color:#fff}
+.au-pills small{font-size:11px}
+.au-pills .gone{text-decoration:line-through;opacity:.55;cursor:not-allowed}
+#au-clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.au-clip{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#0b0c0e;border:1px solid var(--line)}
+.au-clip video{display:block;width:100%;height:100%;object-fit:contain}
+.au-clip .au-x{position:absolute;top:3px;right:3px;padding:3px 6px;border-radius:10px;background:#08090acc}
+.au-clip.blank video{display:none}.au-clip.blank::after{content:attr(data-n);display:block;padding:24px 6px 0;font:12px "Segoe UI",Arial,sans-serif;color:var(--soft);overflow-wrap:anywhere}
+.au-more{aspect-ratio:1;border-radius:14px;border:1px dashed #ffffff59;background:#05060780;color:var(--ink);font-size:22px;cursor:pointer}.au-more:hover{border-color:var(--peach)}
+.au-more.big{grid-column:1/-1;aspect-ratio:auto;padding:20px;font-size:15px}
+#au-beats{padding:12px 12px 10px;border-radius:22px;background:#050607b8;border:1px solid var(--line)}
+#au-wave,#au-map{display:block;width:100%;cursor:pointer}
+.au-tap{display:flex;gap:7px;margin-top:9px}
+#au-hit{flex:1;min-height:44px;padding:0 8px;border:0;border-radius:22px;background:linear-gradient(90deg,var(--rose),var(--peach));color:#1b0d10;font-size:15px;cursor:pointer;touch-action:none}
+#au-hit.pop{animation:au-pop .18s ease-out}@keyframes au-pop{0%{transform:scale(.95);filter:brightness(1.5)}100%{transform:none}}
+.calm #au-hit.pop{animation:none}
+.au-tap .mini{padding:6px 10px!important}
+.au-two{grid-template-columns:1fr 1fr!important}
+.au-three{grid-template-columns:repeat(3,1fr)}.au-four{grid-template-columns:repeat(4,1fr)}
+#au-go{margin-top:6px}#au-go:disabled{background:linear-gradient(90deg,#ffffff00 var(--done,0%),#1a1b1f 0),var(--horizon)!important}
+#au-go:disabled>span{color:#d6d5d9!important}
+#au-msg{text-align:center;overflow-wrap:anywhere}#au-msg:empty{display:none}#tab-auto .note.bad{color:#ffb4a8!important}
+#au-remove{align-self:center}#au-remove[hidden]{display:none!important}
+#au-count{font-size:13px}

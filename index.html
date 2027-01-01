@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/panel.css">
 <link rel="stylesheet" href="css/skin.css">
 <link rel="stylesheet" href="css/look.css">
+<link rel="stylesheet" href="css/autoedit.css">
 </head>
 <body>
 <div class="ambient ambient-one"></div>
@@ -48,6 +49,7 @@
     <button class="tab" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
     <button class="tab" data-tab="clips" role="tab">Clips</button>
     <button class="tab" data-tab="captions" role="tab">Captions</button>
+    <button class="tab" data-tab="auto" role="tab">Auto Edit</button>
     <button class="tab" data-tab="beats" role="tab"><i class="tab-ico" aria-hidden="true">&#9835;</i>Auto Beats</button>
     <button class="tab" data-tab="flow" role="tab"><i class="tab-ico" aria-hidden="true">&#8765;</i>Flow</button>
     <span class="tab-glide" aria-hidden="true"></span>
@@ -87,6 +89,28 @@
       <p class="note" id="cap-msg" role="status">I'll listen to that clip and put the words on it.</p>
       <div id="cap-fix" hidden><h3>Fix the words</h3><p class="note">Click a caption, type, then press Enter.</p><div id="cap-words"></div></div>
       <button class="mini" id="cap-remove" type="button">Remove captions</button>
+    </section>
+    <section id="tab-auto" class="tabpane">
+      <div class="au-head"><h3>Style</h3><button class="mini" id="au-add" type="button">Add project</button></div>
+      <div id="au-styles"></div>
+      <div id="au-fx"></div>
+      <div class="au-head"><h3>Clips</h3><button class="mini" id="au-comp" type="button">Use my open comp</button></div>
+      <div id="au-clips"></div>
+      <div class="au-head"><h3>Song and beats</h3><button class="mini" id="au-song" type="button">Add song</button></div>
+      <div id="au-beats" hidden>
+        <canvas id="au-wave" height="84" role="img" aria-label="Song with your beat marks"></canvas>
+        <canvas id="au-map" height="16" aria-hidden="true"></canvas>
+        <div class="au-tap"><button id="au-play" class="mini" type="button">Play</button><button id="au-hit" type="button" aria-label="Tap the beat">Tap</button><button id="au-undo" class="mini" type="button">Undo</button><button id="au-clear" class="mini" type="button">Clear</button></div>
+      </div>
+      <p class="note" id="au-count"></p>
+      <h3>Layout</h3>
+      <div class="cap-fx au-two"><label class="cap-blur"><span>Intro</span><input type="checkbox" id="au-intro"></label><label class="cap-blur"><span>Loop</span><input type="checkbox" id="au-loop" checked></label></div>
+      <div class="cl-switch au-three" id="au-amount" role="group" aria-label="How many effects"><button type="button" data-v="0">Calm</button><button type="button" data-v="1" class="on">Normal</button><button type="button" data-v="2">Wild</button></div>
+      <div class="cl-switch au-four" id="au-size" role="group" aria-label="Size"><button type="button" data-v="1080x1920">9:16</button><button type="button" data-v="1080x1350">4:5</button><button type="button" data-v="1080x1080" class="on">1:1</button><button type="button" data-v="1920x1080">16:9</button></div>
+      <button class="forge-button" id="au-go" type="button" disabled><span>Make edit</span></button>
+      <p class="note" id="au-msg" role="status"></p>
+      <button class="mini" id="au-remove" type="button" hidden>Remove the last edit</button>
+      <audio id="au-audio" preload="auto"></audio>
     </section>
     <section id="tab-tracker" class="tabpane">
       <p class="pane-intro">Click a footage layer in the timeline. Its preview pops up here with a box on each face &mdash; <strong>click a box</strong> to track that person.</p>
@@ -271,5 +295,8 @@
 <script src="js/smooth.js"></script>
 <script src="js/clips.js"></script>
 <script src="js/captions.js"></script>
+<script src="js/aepfx.js"></script>
+<script src="js/autoplan.js"></script>
+<script src="js/autoedit.js"></script>
 </body>
 </html>

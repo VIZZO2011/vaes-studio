@@ -1,222 +1,133 @@
-// VAES Auto Edit helpers.
-function vaesSelectedClips() {
-  var out = [], sel = app.project ? app.project.selection : [];
-  for (var i = 0; i < sel.length; i++) {
-    var it = sel[i];
-    if (it instanceof FootageItem && it.hasVideo && !(it.mainSource instanceof SolidSource)) out.push(it);
-  }
-  return out;
-}
-function vaesCopyStyle(src, folder) {
-  try {
-    var dir = new Folder(folder);
-    if (!dir.exists && !dir.create()) return "Couldn't create the styles folder.";
-    var name = decodeURI(new File(src).name).replace(/\.aep$/i, ""), dst = new File(folder + "/" + name + ".aep");
-    for (var n = 2; dst.exists; n++) dst = new File(folder + "/" + name + " " + n + ".aep");
-    return new File(src).copy(dst.fsName) ? "ok:" + decodeURI(dst.name) : "Couldn't copy the template.";
-  } catch (e) { return e.toString(); }
-}
+// VAES Auto Edit, After Effects side. The panel decides everything; this builds it in a new comp and never touches yours.
+function vaesAeQ(s) { return encodeURIComponent(String(s)); }
 
-// Import a project as a style and swap the selected clips into it.
-function vaesEach(folder, out) {
-  for (var i = 1; i <= folder.numItems; i++) {
-    var it = folder.item(i);
-    if (it instanceof FolderItem) vaesEach(it, out); else if (it instanceof CompItem) out.push(it);
+// What is in the open comp: clips, song and beat marks. One line each, values percent-encoded.
+function vaesAeComp() {
+  var c = app.project ? app.project.activeItem : null, out = [], clips = [], song = null, i, j, l, s, m;
+  if (!(c instanceof CompItem)) return "no|Open the comp with your clips, song and beat marks first.";
+  out.push(["comp", c.width, c.height, c.frameRate, vaesAeQ(c.name)].join("|"));
+  for (i = 1; i <= c.numLayers; i++) {
+    l = c.layer(i); s = l.source;
+    if (!l.enabled && !l.hasAudio) continue;
+    if (!(s instanceof FootageItem) || !s.file) continue;
+    if (l.enabled && s.hasVideo && !l.adjustmentLayer && l.stretch > 0 && !l.timeRemapEnabled) {
+      var r = 100 / l.stretch, from = s.mainSource.isStill ? 0 : Math.max(0, (l.inPoint - l.startTime) * r);
+      clips.push({ at: l.inPoint, t: ["clip", vaesAeQ(s.file.fsName), from, s.mainSource.isStill ? 0 : Math.min(s.duration, (l.outPoint - l.startTime) * r), vaesAeQ(s.name)].join("|") });
+    } else if (!s.hasVideo && s.hasAudio && l.audioEnabled && !song) song = l;
   }
-  return out;
+  clips.sort(function (a, b) { return a.at - b.at; });
+  for (i = 0; i < clips.length; i++) out.push(clips[i].t);
+  if (song) out.push(["song", vaesAeQ(song.source.file.fsName), song.startTime, song.inPoint, Math.min(song.outPoint, c.duration), vaesAeQ(song.source.name)].join("|"));
+  var spots = [c.markerProperty];
+  for (i = 1; i <= c.numLayers; i++) if (c.layer(i).hasAudio) spots.push(c.layer(i).property("ADBE Marker"));
+  for (i = 0; i < spots.length; i++) { m = spots[i]; for (j = 1; m && j <= m.numKeys; j++) out.push("mark|" + m.keyTime(j)); }
+  return out.join("\n");
 }
-// Put a clip into a comp so it fills the frame, repeating it if it is too short.
-function vaesFill(comp, clip, from, span) {
-  var still = clip.mainSource && clip.mainSource.isStill, t = from;
-  do {
-    var l = comp.layers.add(clip);
-    var k = Math.max(comp.width / clip.width, comp.height / clip.height) * 100;
-    l.property("ADBE Transform Group").property("ADBE Scale").setValue([k, k]);
-    if (still) { l.inPoint = from; l.outPoint = from + span; break; }
-    l.startTime = t; t += clip.duration;
-  } while (clip.duration > 0 && t < from + span && t < comp.duration);
+function vaesAeHave() { var o = []; for (var i = 0; i < app.effects.length; i++) o.push(app.effects[i].matchName); return o.join("\n"); }
+
+function vaesAeFind(id) { for (var i = 1; i <= app.project.numItems; i++) if (app.project.item(i).id === id) return app.project.item(i); return null; }
+function vaesAeImport(path, bin) {
+  var f = new File(path), i, it;
+  for (i = 1; i <= app.project.numItems; i++) { it = app.project.item(i); if (it instanceof FootageItem && it.file && it.file.fsName === f.fsName) return it; }
+  if (!f.exists) throw new Error("I can't find " + decodeURI(f.name));
+  it = app.project.importFile(new ImportOptions(f)); it.parentFolder = bin; return it;
 }
-function vaesMissing(comps) {
-  var have = {}, miss = [], i, j, k;
-  for (i = 0; i < app.effects.length; i++) have[app.effects[i].matchName] = 1;
-  for (i = 0; i < comps.length; i++) for (j = 1; j <= comps[i].numLayers; j++) {
-    var fx = comps[i].layer(j).property("ADBE Effect Parade");
-    for (k = 1; fx && k <= fx.numProperties; k++) {
-      var e = fx.property(k);
-      if (!have[e.matchName] && e.matchName.indexOf("ADBE ") !== 0) { have[e.matchName] = 1; miss.push(e.name); }
-    }
-  }
-  return miss;
-}
-// What is in the open comp: "clips|beat markers".
-function vaesInfo() {
-  var c = app.project.activeItem;
-  if (!(c instanceof CompItem)) return "0|0";
-  return vaesClips(c).length + "|" + c.markerProperty.numKeys;
-}
-function vaesIsClip(l) {
-  var s = l.source;
-  return s instanceof FootageItem && s.hasVideo && !(s.mainSource instanceof SolidSource) && !l.adjustmentLayer;
-}
-function vaesClips(c) {
-  var out = [];
-  for (var i = 1; i <= c.numLayers; i++) if (c.layer(i).enabled && vaesIsClip(c.layer(i))) out.push(c.layer(i));
-  out.sort(function (a, b) { return a.inPoint - b.inPoint || b.index - a.index; });
-  return out;
-}
-function vaesFx(l) { var f = l.property("ADBE Effect Parade"); return f ? f.numProperties : 0; }
-// Every clip spot in the template, with the adjustment and precomp effects that sit over it.
-function vaesLooks(comp, offset, from, to, over, out) {
-  var i, l, a, b, adj = [];
-  for (i = comp.numLayers; i >= 1; i--) { l = comp.layer(i); if (l.enabled && l.adjustmentLayer && vaesFx(l)) adj.push(l); }
-  for (i = 1; i <= comp.numLayers; i++) {
-    l = comp.layer(i);
-    if (!l.enabled || !l.source || l.adjustmentLayer) continue;
-    a = Math.max(from, offset + l.inPoint); b = Math.min(to, offset + l.outPoint);
-    if (b - a < 0.1) continue;
-    var mine = over.slice(0);
-    for (var j = 0; j < adj.length; j++) if (offset + adj[j].inPoint < b && offset + adj[j].outPoint > a) mine.push(adj[j]);
-    if (l.source instanceof CompItem) { if (vaesFx(l)) mine.push(l); vaesLooks(l.source, offset + l.startTime, a, b, mine, out); }
-    else if (vaesIsClip(l) && !l.source.mainSource.isStill) out.push({ layer: l, at: a, over: mine, n: vaesFx(l) + mine.length });
-  }
-  return out;
-}
-// Copy a template layer into the edit and keep only its effects.
-function vaesStamp(src, comp, wrap, a, b, offset, adjust) {
-  src.copyToComp(comp);
-  var l = comp.layer(1);
-  l.locked = false; l.parent = null;
-  l.replaceSource(wrap, false);
-  if (l.canSetTimeRemapEnabled) l.timeRemapEnabled = false;
-  l.stretch = 100;
-  var t = l.property("ADBE Transform Group");
-  var reset = { "ADBE Anchor Point": [comp.width / 2, comp.height / 2], "ADBE Position": [comp.width / 2, comp.height / 2], "ADBE Scale": [100, 100], "ADBE Rotate Z": 0, "ADBE Opacity": 100 };
-  for (var name in reset) {
-    try { var p = t.property(name); while (p.numKeys) p.removeKey(1); p.expression = ""; p.setValue(reset[name]); } catch (e) {}
-  }
-  l.startTime = a - offset; l.inPoint = a; l.outPoint = b;
-  l.adjustmentLayer = adjust;
-  return l;
-}
-function vaesGenerate(path, intro, loop) {
-  var comp = app.project.activeItem, folder = null, i, j;
-  if (!(comp instanceof CompItem)) return "Open the comp that has your clips.";
-  var clips = vaesClips(comp), keys = comp.markerProperty.numKeys;
-  if (!clips.length) return "Add your video clips to the comp first.";
-  if (!keys) return "Add beat markers to the comp first: deselect all layers and press * on the numpad.";
-  var end = comp.workAreaStart + comp.workAreaDuration, marks = [0];
-  for (i = 1; i <= keys; i++) { var k = comp.markerProperty.keyTime(i); if (k > 0.05 && k < end - 0.05) marks.push(k); }
-  marks.push(end);
+function vaesAeTr(l, n) { return l.property("ADBE Transform Group").property("ADBE " + n); }
+
+// Make the comp: one precomp per beat, the song, and the beat marks.
+function vaesAeStart(p) {
   app.beginUndoGroup("VAES Auto Edit");
   try {
-    folder = app.project.importFile(new ImportOptions(new File(path)));
-    var comps = vaesEach(folder, []), main = null;
-    for (i = 0; i < comps.length; i++) if (comps[i].name.toUpperCase() === "STYLE") main = comps[i];
-    if (!main) for (i = 0; i < comps.length; i++) if (!comps[i].usedIn.length && (!main || comps[i].numLayers > main.numLayers)) main = comps[i];
-    var all = main ? vaesLooks(main, 0, 0, main.duration, [], []) : [], looks = [];
-    all.sort(function (x, y) { return x.at - y.at || y.n - x.n; });
-    for (i = 0; i < all.length; i++) if (all[i].n && (!looks.length || all[i].at - looks[looks.length - 1].at > 0.1)) looks.push(all[i]);
-    if (!looks.length) { folder.remove(); app.endUndoGroup(); return "I couldn't find any clip effects in that project."; }
-    var missing = vaesMissing(comps), middle = looks.slice(intro ? 1 : 0, loop ? looks.length - 1 : looks.length);
-    if (!middle.length) middle = looks;
-    var segs = marks.length - 1, n = 0;
-    for (i = 0; i < segs; i++) {
-      var a = marks[i], b = marks[i + 1];
-      var isIntro = intro && i === 0, isLoop = loop && i === segs - 1 && segs > 1;
-      var label = isIntro ? "INTRO" : isLoop ? "LOOP" : "CLIP " + (++n);
-      var look = isIntro ? looks[0] : isLoop ? looks[looks.length - 1] : middle[(n - 1) % middle.length];
-      var user = clips[isLoop ? 0 : i % clips.length]; // the loop returns to the first clip
-      var offset = Math.max(0, look.layer.inPoint - look.layer.startTime), trim = user.inPoint - user.startTime;
-      var wrap = app.project.items.addComp("VAES " + label, comp.width, comp.height, 1, offset + (b - a), comp.frameRate);
-      vaesFill(wrap, user.source, offset - trim, b - a + trim);
-      vaesStamp(look.layer, comp, wrap, a, b, offset, false).name = label;
-      for (j = look.over.length - 1; j >= 0; j--) {
-        var o = look.over[j];
-        vaesStamp(o, comp, wrap, a, b, Math.max(0, o.inPoint - o.startTime), true).name = label + " fx";
+    if (!app.project) app.newProject();
+    var P = app.project, root = P.items.addFolder(p.name), bin = P.items.addFolder("Clips and song"), pre = P.items.addFolder("Beats"), i, s, l, T = function (t) { return Math.round(t * p.fps) / p.fps; };
+    bin.parentFolder = root; pre.parentFolder = root;
+    var main = P.items.addComp(p.name, p.w, p.h, 1, T(p.len), p.fps); main.parentFolder = root; main.motionBlur = true;
+    if (p.song) { l = main.layers.add(vaesAeImport(p.song.file, bin)); l.name = "Song"; l.startTime = -p.song.at; l.label = 11; if (l.hasVideo) l.enabled = false; }
+    for (i = 0; i < p.parts.length; i++) {
+      s = p.parts[i];
+      var src = vaesAeImport(s.file, bin), still = src.mainSource.isStill, len = T(s.b) - T(s.a), room = Math.max(len * 2.5, len + 0.5), c = P.items.addComp(s.name, p.w, p.h, 1, room, p.fps), t = -s.from, span = still ? 0 : (s.to || src.duration) - s.start;
+      c.parentFolder = pre;
+      do { // repeat the clip if the beat is longer than it
+        l = c.layers.add(src); var k = Math.max(p.w / src.width, p.h / src.height) * 100;
+        vaesAeTr(l, "Scale").setValue([k, k, 100]); if (l.hasAudio) l.audioEnabled = false;
+        if (still || span < 0.1) { l.inPoint = 0; l.outPoint = room; break; }
+        l.startTime = t;
+        if (t + s.from > 0.001) l.inPoint = t + s.start;
+        l.outPoint = Math.min(room, t + (s.to || src.duration));
+        t += span;
+      } while (t + s.start < room - 0.001);
+      l = main.layers.add(c); l.name = s.name; l.startTime = T(s.a); l.inPoint = T(s.a); l.outPoint = T(s.b); l.label = s.intro ? 9 : s.loop ? 14 : 8; l.motionBlur = true; l.comment = "VAES beat " + i;
+      if (l.hasAudio) l.audioEnabled = false;
+      if (s.intro) { // a slow push in, so the first hit lands harder
+        var sc = vaesAeTr(l, "Scale"); sc.setValuesAtTimes([T(s.a), T(s.b)], [[100, 100, 100], [114, 114, 100]]);
+        if (!s.seam) vaesAeTr(l, "Opacity").setValuesAtTimes([T(s.a), T(s.a) + Math.min(0.6, len / 2)], [0, 100]);
       }
     }
-    for (i = 0; i < clips.length; i++) { clips[i].enabled = false; if (clips[i].hasAudio) clips[i].audioEnabled = false; }
-    var removed = true;
-    while (removed) { // clear out the template; only what the new layers use stays
-      removed = false;
-      for (i = folder.numItems; i >= 1; i--) {
-        var it = folder.item(i);
-        if (it instanceof FolderItem ? !it.numItems : !it.usedIn.length) { it.remove(); removed = true; }
-      }
-    }
-    if (!folder.numItems) folder.remove(); else folder.name = "VAES style bits";
+    for (i = 0; i < p.marks.length; i++) if (p.marks[i] >= 0 && p.marks[i] < main.duration) main.markerProperty.setValueAtTime(T(p.marks[i]), new MarkerValue(""));
+    main.openInViewer(); main.time = 0;
     app.endUndoGroup();
-    return "ok:Built " + segs + " parts." + (missing.length ? " Missing plugins: " + missing.join(", ") : "");
-  } catch (e) {
-    app.endUndoGroup();
-    return "Couldn't build the edit: " + e.toString() + " (press Ctrl+Z)";
-  }
+    return "ok|" + main.id + "|" + root.id;
+  } catch (e) { app.endUndoGroup(); return "I couldn't make the comp: " + e.toString(); }
 }
 
-// Built-in VAES styles: only After Effects' own effects, applied straight to copies of your clips.
-function vaesKeys(p, t, from, to, len) { // quick start, soft landing
-  var mid = from instanceof Array ? [from[0] + (to[0] - from[0]) * 0.8, from[1] + (to[1] - from[1]) * 0.8] : from + (to - from) * 0.8;
-  p.setValueAtTime(t, from); p.setValueAtTime(t + len * 0.4, mid); p.setValueAtTime(t + len, to);
-}
-function vaesAdd(layer, match, values) {
-  var e = layer.property("ADBE Effect Parade").addProperty(match);
-  for (var i = 0; i < values.length; i++) e.property(values[i][0]).setValue(values[i][1]);
-  return e;
-}
-function vaesBuiltIn(style, intro, loop, shake, flash, colour) {
-  var comp = app.project.activeItem, i;
-  if (!(comp instanceof CompItem)) return "Open the comp that has your clips.";
-  for (i = 1; i <= comp.numLayers; i++) if (comp.layer(i).comment === "VAES source") { vaesRemove(); break; } // make it again
-  var clips = vaesClips(comp), keys = comp.markerProperty.numKeys;
-  if (!clips.length) return "Add your video clips to the comp first.";
-  if (!keys) return "Add beat markers first: deselect all layers and press * on the numpad.";
-  var end = comp.workAreaStart + comp.workAreaDuration, marks = [0];
-  for (i = 1; i <= keys; i++) { var k = comp.markerProperty.keyTime(i); if (k > 0.05 && k < end - 0.05) marks.push(k); }
-  marks.push(end);
-  app.beginUndoGroup("VAES Auto Edit");
+function vaesAeEach(g, fn) { for (var i = 1; i <= g.numProperties; i++) { var p = g.property(i); if (p.propertyType === PropertyType.PROPERTY) fn(p); else vaesAeEach(p, fn); } }
+
+// Put presets on one beat (or, with beat -1, on a colour layer over everything). `tile` adds mirrored edges that wide, after the first `tileAt` effects.
+function vaesAeFx(compId, beat, files, tile, label, tileAt) {
+  var c = vaesAeFind(compId), l = null, i, n, bad = [], fx, e;
+  if (!(c instanceof CompItem)) return "The edit was closed or deleted.";
+  app.beginUndoGroup("VAES Auto Edit effects");
   try {
-    var segs = marks.length - 1, n = 0, w = comp.width, h = comp.height;
-    for (i = 0; i < segs; i++) {
-      var a = marks[i], b = marks[i + 1], first = intro && i === 0, last = loop && i === segs - 1 && segs > 1;
-      var src = clips[last ? 0 : i % clips.length], l = src.duplicate();
-      l.moveToBeginning(); l.enabled = true; if (l.hasAudio) l.audioEnabled = false;
-      l.startTime = a - (src.inPoint - src.startTime); l.inPoint = a; l.outPoint = b;
-      l.name = first ? "INTRO" : last ? "LOOP" : "CLIP " + (++n); l.comment = "VAES edit"; l.motionBlur = true;
-      var t = l.property("ADBE Transform Group"), s = t.property("ADBE Scale"), pos = t.property("ADBE Position");
-      var fill = Math.max(w / l.source.width, h / l.source.height) * 100, len = Math.min(first ? 0.9 : 0.35, b - a), side = i % 2 ? -1 : 1;
-      pos.setValue([w / 2, h / 2]); s.setValue([fill, fill]);
-      vaesAdd(l, "ADBE Tile", [[4, 300], [5, 300], [6, 1]]); // mirrored edges hide gaps
-      if (style === "zoom") vaesKeys(s, a, [fill * (first ? 1.6 : 1.3), fill * (first ? 1.6 : 1.3)], [fill, fill], len);
-      if (style === "slide") {
-        vaesKeys(pos, a, [w / 2 + side * w * 0.4, h / 2], [w / 2, h / 2], len);
-        vaesKeys(vaesAdd(l, "ADBE Motion Blur", [[1, 90]]).property(2), a, 90, 0, len);
+    if (beat < 0) {
+      l = c.layers.addSolid([1, 1, 1], label, c.width, c.height, 1, c.duration); l.source.parentFolder = c.parentFolder; l.adjustmentLayer = true; l.name = label; l.label = 5; l.comment = "VAES look";
+    } else for (i = 1; i <= c.numLayers; i++) if (c.layer(i).comment === "VAES beat " + beat) l = c.layer(i);
+    if (!l) throw new Error("beat " + beat + " is missing");
+    fx = l.property("ADBE Effect Parade");
+    if (app.project.activeItem !== c) c.openInViewer();
+    for (i = 0; i <= files.length; i++) {
+      if (tile && i === Math.min(tileAt || 0, files.length)) { e = fx.addProperty("ADBE Tile"); e.property(4).setValue(tile); e.property(5).setValue(tile); e.property(6).setValue(1); e.name = "Mirrored edges"; fx = l.property("ADBE Effect Parade"); }
+      if (i === files.length) break;
+      for (n = 1; n <= c.numLayers; n++) c.layer(n).selected = false;
+      l.selected = true; c.time = Math.max(0, l.inPoint); n = fx.numProperties;
+      try { l.applyPreset(new File(files[i])); } catch (x) { bad.push(i); continue; }
+      fx = l.property("ADBE Effect Parade");
+      if (fx.numProperties <= n) { bad.push(i); continue; }
+      for (n = n + 1; n <= fx.numProperties; n++) {
+        e = fx.property(n);
+        // Sapphire effects set to "no wrap" would show black at the edges on a different clip.
+        if (beat >= 0 && /^S_/.test(e.matchName)) { var ax = ["Wrap X", "Wrap Y"]; for (var a = 0; a < 2; a++) try { var w = e.property(ax[a]); if (w && !w.numKeys && w.value === 1) w.setValue(3); } catch (x1) {} }
+        // A huge Motion Tile makes a picture too big to render once it sits on the clip itself.
+        if (e.matchName === "ADBE Tile") for (var z = 4; z <= 5; z++) try { if (!e.property(z).numKeys && e.property(z).value > 200) e.property(z).setValue(200); } catch (x3) {}
+        // Expressions that pointed at something in the old project can't work here.
+        vaesAeEach(e, function (p) { try { if (p.canSetExpression && p.expression && p.expressionError) p.expression = ""; } catch (x2) {} });
       }
-      if (style === "smooth") {
-        s.setValueAtTime(a, [fill, fill]); s.setValueAtTime(b, [fill * 1.12, fill * 1.12]);
-        vaesKeys(vaesAdd(l, "ADBE Gaussian Blur 2", [[3, 1]]).property(1), a, 40, 0, len);
-      }
-      if (shake) pos.expression = "var f = Math.max(0, 1 - (time - inPoint) / 0.35); value + (wiggle(14, " + Math.round(w * 0.03) + ") - value) * f";
-      if (flash && !first) vaesKeys(vaesAdd(l, "ADBE Exposure2", []).property(3), a, 2, 0, Math.min(0.2, b - a));
-      if (colour) { vaesAdd(l, "ADBE Brightness & Contrast 2", [[2, 18]]); vaesAdd(l, "ADBE Vibrance", [[2, 12]]); }
     }
-    for (i = 0; i < clips.length; i++) { clips[i].comment = "VAES source"; clips[i].enabled = false; }
-    comp.motionBlur = true;
-    app.endUndoGroup();
-    return "ok:Built " + segs + " parts.";
-  } catch (e) {
-    app.endUndoGroup();
-    return "Couldn't build the edit: " + e.toString() + " (press Ctrl+Z)";
-  }
+    l.selected = false; app.endUndoGroup();
+    return "ok|" + bad.join(",");
+  } catch (err) { app.endUndoGroup(); return "I couldn't add the effects: " + err.toString(); }
 }
-function vaesRemove() {
-  var comp = app.project.activeItem, gone = 0;
-  if (!(comp instanceof CompItem)) return "Open the comp with the edit.";
-  app.beginUndoGroup("VAES remove edit");
-  for (var i = comp.numLayers; i >= 1; i--) {
-    var l = comp.layer(i);
-    if (l.comment === "VAES edit") { l.remove(); gone++; }
-    else if (l.comment === "VAES source") { l.enabled = true; l.comment = ""; if (l.hasAudio) l.audioEnabled = true; }
-  }
-  app.endUndoGroup();
-  return "ok:" + (gone ? "Removed the edit. Your clips are back." : "No built-in style edit found in this comp.");
+// Motion blur needs every frame the same size, so the edit goes inside one more comp and the blur sits on that. Answers with the new comp.
+function vaesAeBlur(compId, file) {
+  var c = vaesAeFind(compId), o, l, n, good = false;
+  if (!(c instanceof CompItem)) return "The edit was closed or deleted.";
+  app.beginUndoGroup("VAES Auto Edit motion blur");
+  try {
+    o = app.project.items.addComp(c.name, c.width, c.height, 1, c.duration, c.frameRate); o.parentFolder = c.parentFolder;
+    c.name = c.name + " (clips)"; l = o.layers.add(c); l.name = "CLIPS (double-click to change them)"; l.label = 8; l.comment = "VAES blur";
+    for (n = 1; n <= c.markerProperty.numKeys; n++) o.markerProperty.setValueAtTime(c.markerProperty.keyTime(n), new MarkerValue(""));
+    o.openInViewer(); l.selected = true; o.time = 0;
+    try { l.applyPreset(new File(file)); good = l.property("ADBE Effect Parade").numProperties > 0; } catch (x) {}
+    l.selected = false; app.endUndoGroup();
+    return "ok|" + o.id + "|" + (good ? "" : "0");
+  } catch (e) { app.endUndoGroup(); return "I couldn't add the motion blur: " + e.toString(); }
+}
+function vaesAeEnd(compId) {
+  var c = vaesAeFind(compId);
+  if (c instanceof CompItem) { c.openInViewer(); c.time = 0; }
+  return "ok|";
+}
+function vaesAeRemove(folderId) {
+  var f = vaesAeFind(folderId);
+  if (!(f instanceof FolderItem)) return "That edit is already gone.";
+  app.beginUndoGroup("Remove VAES edit"); f.remove(); app.endUndoGroup(); return "ok|";
 }
