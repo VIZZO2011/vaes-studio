@@ -58,22 +58,31 @@ function vaesStep(name, fn) {
   try { var r = fn(); app.endUndoGroup(); return "ok|" + (r || ""); }
   catch (e) { app.endUndoGroup(); return e.toString().replace(/^Error: /, "") + (e.line ? " (line " + e.line + ")" : ""); }
 }
-function vaesMissingPlugins() {
-  var s = true, b = true;
-  for (var i = 0; i < app.effects.length; i++) { if (app.effects[i].matchName === "S_Shake") s = false; if (app.effects[i].matchName === "BCC6LensBlur") b = false; }
-  return s && b ? "Sapphire and BCC" : s ? "Sapphire" : b ? "BCC" : "";
+// Which plugins a look needs but After Effects doesn't have, by name; "" when all are there.
+function vaesMissingPlugins(needs) {
+  var have = {}, out = [], i;
+  for (i = 0; i < app.effects.length; i++) have[app.effects[i].matchName] = 1;
+  for (i = 0; i < needs.length; i++) if (!have[needs[i][0]]) out.push(needs[i][1]);
+  return out.join(" and ");
 }
 function vaesCapBegin(d) {
   return vaesStep("captions", function () {
     var c = app.project.itemByID(d.comp);
     if (!(c instanceof CompItem)) throw new Error("that comp isn't open any more");
     if (!vaesFindClip(c, d)) throw new Error("that clip was deleted or renamed while I was listening");
-    for (var i = 2; i <= 3; i++) if (!new File(d.root + "/presets/classic-text-" + i + ".ffx").exists) throw new Error("preset " + i + " is missing, so reinstall VAES");
+    for (var i = 2; i <= 4; i++) if (!new File(d.root + "/presets/classic-text-" + i + ".ffx").exists) throw new Error("preset " + i + " is missing, so reinstall VAES");
     var folder = app.project.items.addFolder("VAES The Classic");
     $.global.vaesJob = { id: new Date().getTime(), comp: c.id, clip: d, root: d.root, folder: folder.id, now: c.time };
     vaesPause(true);
-    return vaesMissingPlugins() + "|" + c.width + "x" + c.height;
+    return vaesMissingPlugins([["S_Shake", "Sapphire"], ["BCC6LensBlur", "BCC"]]) + "|" + vaesMissingPlugins([["PEDG2", "Deep Glow 2"], ["BCC3Drop Shadow", "BCC"]]) + "|" + c.width + "x" + c.height;
   });
+}
+// Dead centre: pin the middle of the letters themselves to the middle of the comp, shrinking long lines to fit.
+function vaesCapCentre(c, l) {
+  var r = l.sourceRectAtTime(l.inPoint, false), fit = Math.min(1, c.width * 0.84 / Math.max(1, r.width)) * 100, g = l.property("ADBE Transform Group");
+  g.property("ADBE Anchor Point").setValue([r.left + r.width / 2, r.top + r.height / 2]);
+  g.property("ADBE Position").setValue([c.width / 2, c.height / 2]);
+  g.property("ADBE Scale").setValue([fit, fit]);
 }
 function vaesCapText(n, q) {
   return vaesStep("caption text", function () {
@@ -84,17 +93,12 @@ function vaesCapText(n, q) {
     var p = l.property("ADBE Text Properties").property("ADBE Text Document"), t = p.value;
     t.resetCharStyle(); // keeps the font picked in the Character panel
     t.fontSize = Math.round(Math.min(c.width, c.height) * 0.07);
-    t.applyFill = true; t.fillColor = [1, 1, 1]; t.applyStroke = false;
+    t.applyFill = true; t.fillColor = q.colour; t.applyStroke = false;
     t.justification = ParagraphJustification.CENTER_JUSTIFY;
     p.setValue(t);
     l.startTime = a; l.inPoint = a; l.outPoint = b; l.name = q.text.slice(0, 40);
     l.moveBefore(clip);
-    var g = l.property("ADBE Transform Group");
-    // Dead centre: pin the middle of the letters themselves to the middle of the comp.
-    var r = l.sourceRectAtTime(a, false), fit = Math.min(1, c.width * 0.84 / Math.max(1, r.width)) * 100;
-    g.property("ADBE Anchor Point").setValue([r.left + r.width / 2, r.top + r.height / 2]);
-    g.property("ADBE Position").setValue([c.width / 2, c.height / 2]);
-    if (fit < 100) g.property("ADBE Scale").setValue([fit, fit]);
+    vaesCapCentre(c, l);
   });
 }
 // "text": words appear at the start, letters leave at the end, spacing opens across the whole caption.
@@ -148,7 +152,12 @@ function vaesCapPreset(n, which) {
   });
 }
 function vaesCapEnd() {
-  var r = vaesStep("captions done", function () { if ($.global.vaesJob) vaesCapComp().time = $.global.vaesJob.now; });
+  var r = vaesStep("captions done", function () {
+    if (!$.global.vaesJob) return;
+    var c = vaesCapComp(), clip = vaesFindClip(c, $.global.vaesJob.clip);
+    c.time = $.global.vaesJob.now;
+    if (clip) clip.selected = true; // ready to go again
+  });
   vaesPause(false);
   return r;
 }
@@ -169,6 +178,55 @@ function vaesRetime(p, from, to) {
     p.setTemporalEaseAtKey(i + 1, paced(k[i].a), paced(k[i].b));
     p.setInterpolationTypeAtKey(i + 1, k[i].x, k[i].y);
   } catch (e) {}
+}
+// ---- changing captions that are already in the open comp ----
+function vaesCapOpen() { var c = app.project ? app.project.activeItem : null; return c instanceof CompItem ? c : null; }
+function vaesIsCap(l) { return String(l.comment).indexOf(VAES_CAP) === 0; }
+// The text layer inside a caption's comps, and the comp it sits in.
+function vaesCapInside(l, comp) {
+  if (l.property("ADBE Text Properties")) return { comp: comp, layer: l };
+  if (!(l.source instanceof CompItem)) return null;
+  for (var i = 1; i <= l.source.numLayers; i++) { var hit = vaesCapInside(l.source.layer(i), l.source); if (hit) return hit; }
+  return null;
+}
+function vaesCapDoc(t) { return t.layer.property("ADBE Text Properties").property("ADBE Text Document"); }
+// Changes whenever the captions in the open comp do, so the panel knows to refresh its list.
+function vaesCapSig() {
+  var c = vaesCapOpen(), out = c ? c.id + "" : "";
+  if (c) for (var i = 1; i <= c.numLayers; i++) if (vaesIsCap(c.layer(i))) out += "," + c.layer(i).id + c.layer(i).name;
+  return encodeURIComponent(out);
+}
+function vaesCapList() {
+  var c = vaesCapOpen(), out = [], i, t;
+  if (c) for (i = 1; i <= c.numLayers; i++) if (vaesIsCap(c.layer(i)) && (t = vaesCapInside(c.layer(i), c))) out.push([c.layer(i).id, c.layer(i).inPoint, encodeURIComponent(vaesCapDoc(t).value.text)].join(","));
+  return "ok|" + out.join(";");
+}
+function vaesCapById(c, id) { for (var i = 1; c && i <= c.numLayers; i++) if (c.layer(i).id === id && vaesIsCap(c.layer(i))) return c.layer(i); throw new Error("that caption isn't in the open comp any more"); }
+function vaesCapFix(id, text) {
+  return vaesStep("fix caption", function () {
+    var l = vaesCapById(vaesCapOpen(), id), t = vaesCapInside(l, null), d = vaesCapDoc(t).value;
+    d.text = text; vaesCapDoc(t).setValue(d);
+    vaesCapCentre(t.comp, t.layer);
+    t.layer.name = text.slice(0, 40);
+    var head = /^Caption \d+: /.exec(l.name);
+    l.name = (head ? head[0] : "") + text.slice(0, 30);
+  });
+}
+function vaesCapCut(id) {
+  return vaesStep("remove caption", function () {
+    var l = vaesCapById(vaesCapOpen(), id), s = l.source;
+    l.locked = false; l.remove(); vaesDrop(s);
+  });
+}
+function vaesCapColour(rgb) {
+  return vaesStep("caption colour", function () {
+    var c = vaesCapOpen(), n = 0;
+    for (var i = 1; c && i <= c.numLayers; i++) {
+      var t = vaesIsCap(c.layer(i)) ? vaesCapInside(c.layer(i), c) : null;
+      if (t) { var d = vaesCapDoc(t).value; d.applyFill = true; d.fillColor = rgb; vaesCapDoc(t).setValue(d); n++; }
+    }
+    return n;
+  });
 }
 // Delete a caption's comps too, unless something else uses them.
 function vaesDrop(item) {

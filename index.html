@@ -80,10 +80,12 @@
     <section id="tab-captions" class="tabpane">
       <div class="cap-stage" aria-hidden="true"><b id="cap-sample"></b></div>
       <h3 id="cap-name">The Classic</h3>
-      <label class="cap-blur"><span>Shake and blur<small>Your text 3. Needs Sapphire and BCC</small></span><input type="checkbox" id="cap-blur" checked></label>
+      <div id="cap-colours" role="group" aria-label="Text colour"><button type="button" data-c="#ffffff" title="White" aria-label="White" style="--c:#ffffff"></button><button type="button" data-c="#111111" title="Black" aria-label="Black" style="--c:#111111"></button><button type="button" data-c="#ffd61a" title="Yellow" aria-label="Yellow" style="--c:#ffd61a"></button><button type="button" data-c="#ff8a3d" title="Orange" aria-label="Orange" style="--c:#ff8a3d"></button><button type="button" data-c="#ff3b4e" title="Red" aria-label="Red" style="--c:#ff3b4e"></button><button type="button" data-c="#ff7ac8" title="Pink" aria-label="Pink" style="--c:#ff7ac8"></button><button type="button" data-c="#b18cff" title="Purple" aria-label="Purple" style="--c:#b18cff"></button><button type="button" data-c="#5ee08a" title="Green" aria-label="Green" style="--c:#5ee08a"></button><label title="Any colour"><input type="color" id="cap-colour" value="#ffffff" aria-label="Any colour"></label></div>
+      <div class="cap-fx"><label class="cap-blur"><span>Glow</span><input type="checkbox" id="cap-glow" checked></label><label class="cap-blur"><span>Shake and blur</span><input type="checkbox" id="cap-blur" checked></label></div>
       <div id="cap-pick">Click a clip in your timeline</div>
       <button class="forge-button" id="cap-go" type="button" disabled><span>Caption</span></button>
       <p class="note" id="cap-msg" role="status">I'll listen to that clip and put the words on it.</p>
+      <div id="cap-fix" hidden><h3>Fix the words</h3><p class="note">Click a caption, type, then press Enter.</p><div id="cap-words"></div></div>
       <button class="mini" id="cap-remove" type="button">Remove captions</button>
     </section>
     <section id="tab-tracker" class="tabpane">
