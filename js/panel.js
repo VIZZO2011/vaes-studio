@@ -583,15 +583,6 @@
   }
 
   let loadedStamp = null, pendingStamp = null;
-  function showBanner(mode) {
-    $("upd-text").textContent = mode === "updated"
-      ? (isVersion(pendingStamp || "") ? "VAES Studio v" + pendingStamp + " is ready. Reopen it to use the new version."
-                                       : "VAES Studio was just updated. Reopen it to use the new version.")
-      : "VAES Studio v" + currentVersion + " — reload to refresh the panel with the latest files.";
-    $("upd-reopen").textContent = mode === "updated" ? "Reopen it" : "Reload";
-    $("upd-banner").hidden = false;
-  }
-  function hideBanner() { $("upd-banner").hidden = true; }
   function ackStamp() { if (pendingStamp) { loadedStamp = pendingStamp; pendingStamp = null; } }
   function readStamp(cb) {
     csEval("FT_updateStamp()", (raw) => { const d = parse(raw); cb(d.ok ? String(d.stamp || "") : ""); });
@@ -600,17 +591,12 @@
     readStamp((s) => {
       if (!s) { return; }                              // engine/file not ready yet — don't nag
       if (!loadedStamp) { loadedStamp = s; applyVersion(s); return; }   // first good read establishes the baseline
-      if (s !== loadedStamp) { pendingStamp = s; showBanner("updated"); }
+      if (s !== loadedStamp) { pendingStamp = s; ackStamp(); window.vaesPing.update(isVersion(s) ? s : "update", window.vaesNotes && window.vaesNotes()); }
     });
   }
   $("version-button").addEventListener("click", () => {
-    if (!$("upd-banner").hidden) { hideBanner(); return; }
-    showBanner("version");
+    window.vaesPing.version(currentVersion);
   });
-  // Acknowledge the build we announced so the banner can't re-fire for it, even if
-  // the CEP page reload is slow or doesn't re-run init.
-  $("upd-reopen").addEventListener("click", () => { ackStamp(); hideBanner(); reloadPanel(); });
-  $("upd-dismiss").addEventListener("click", () => { ackStamp(); hideBanner(); });
   window.addEventListener("focus", () => { checkStamp(); if ($("tab-tracker").classList.contains("active")) { pollSelection(); } });
 
   // ---- engine bridge + reload ----
