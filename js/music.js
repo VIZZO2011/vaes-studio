@@ -130,7 +130,7 @@
   function face() {
     var s = spot() ? { title: sp.title || (sp.open ? "Spotify is paused" : "Spotify isn't open"), artist: sp.title ? sp.artist : sp.open ? "Press play to carry on" : "Open it and pick something" } : now, on = spot() ? !!sp.playing : !audio.paused, none = !s;
     document.body.classList.toggle("mu-on", on); document.body.classList.toggle("mu-sp", spot()); document.body.classList.toggle("mu-none", none);
-    $("t").textContent = $("T").textContent = s ? s.title : "Play music while you edit"; $("a").textContent = $("A").textContent = s ? s.artist || "Unknown artist" : "It goes quiet for your edit";
+    $("T").textContent = s ? s.title : "Play music while you edit"; $("t").textContent = s ? s.title : "Play music"; $("a").textContent = $("A").textContent = s ? s.artist || "Unknown artist" : "It goes quiet for your edit";
     art($("c"), s); art($("C"), s); $("glow").style.backgroundImage = s && s.art ? 'url("' + url(s.art) + '")' : "";
     [$("p"), $("P")].forEach(function (b) { b.setAttribute("aria-label", on ? "Pause" : "Play"); b.classList.toggle("on", on); });
     $("love").classList.toggle("on", !!(s && s.liked)); $("love").setAttribute("aria-pressed", !!(s && s.liked));

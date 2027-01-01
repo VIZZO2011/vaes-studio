@@ -660,7 +660,7 @@
   const DEFAULT_SETTINGS = { accent: "silver", custom: "#d9dbe3", motion: true };
   const SILVER = { a: [217, 219, 227], hi: [245, 246, 250], lo: [159, 163, 176], btn: [195, 198, 209] };
   const ACCENTS = [
-    { id: "silver", name: "Silver", hex: "#d9dbe3" },
+    { id: "silver", name: "Sunset", hex: "#ffb488" },
     { id: "ice", name: "Ice", hex: "#8fd3ff" },
     { id: "gold", name: "Gold", hex: "#e8c27a" },
     { id: "rose", name: "Rose", hex: "#f2a7c3" },
@@ -696,6 +696,10 @@
     root.setProperty("--a-hi", p.hi.join(","));
     root.setProperty("--a-lo", p.lo.join(","));
     root.setProperty("--a-btn", p.btn.join(","));
+    // The warm light follows the accent too. Very dark colours are lifted so text stays readable.
+    const warm = settings.accent === "silver", lift = Math.max(0, 0.55 - Math.max(...p.a) / 255 * 0.55), c = mix(p.a, [255, 255, 255], lift);
+    [["--ht", [255, 226, 198], mix(c, [255, 255, 255], 0.6)], ["--pk", [255, 180, 136], c], ["--rs", [232, 96, 128], mix(c, [20, 10, 30], 0.28)], ["--dk", [143, 107, 184], mix(c, [20, 10, 30], 0.55)]]
+      .forEach((v) => root.setProperty(v[0], (warm ? v[1] : v[2]).join(",")));
     document.body.classList.toggle("calm", !settings.motion);
     syncSettingsUi();
   }

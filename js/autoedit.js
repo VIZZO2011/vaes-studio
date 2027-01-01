@@ -49,7 +49,7 @@
   }
   function styles() {
     var box = $("styles"); box.innerHTML = "";
-    if (!st.styles.length) box.appendChild(el("p", "cl-empty", "")).innerHTML = "<b>No styles yet</b>Add a project file (.aep). I'll copy its effects without opening it.";
+    if (!st.styles.length) box.appendChild(el("p", "cl-empty", "")).innerHTML = "Add a project file (.aep) and I'll copy its effects. It won't be opened.";
     st.styles.forEach(function (s) {
       var w = el("div", "au-style" + (s.file === st.on ? " on" : "")), b = el("button", "", s.name), x = el("button", "au-x", "✕");
       b.setAttribute("aria-pressed", s.file === st.on); b.onclick = function () { st.on = s.file; save(); load(); };
@@ -80,17 +80,21 @@
   function isOff(key, e) { var v = off()[key]; return v === undefined ? !!e.defOff : !!v; }
   function allow(type) { return function (e) { return installed(e) && !isOff(type + ":" + e.name, e); }; }
   // One switch per effect, grouped by what it does. The number is how many versions the project has.
+  var unfolded = {};
   function effects() {
     var box = $("fx"); box.innerHTML = "";
     GROUPS.forEach(function (g) {
       var names = {}, list = [];
       style.parts.forEach(function (p) { if (p.type === g[0]) p.list.forEach(function (e) { if (!names[e.name]) list.push(names[e.name] = { n: 0, e: e }); names[e.name].n++; }); });
       if (!list.length) return;
-      var wrap = el("div", "au-group"), head = el("div", "au-gh"), all = el("button", "au-all"), row = el("div", "au-pills");
-      head.appendChild(el("b", "", g[1])); head.appendChild(all); wrap.appendChild(head); wrap.appendChild(row);
+      var wrap = el("div", "au-group"), head = el("button", "au-gh"), num = el("small", ""), all = el("button", "au-all"), row = el("div", "au-pills"), more = el("div", "au-more-fx");
+      head.type = all.type = "button"; head.appendChild(el("b", "", g[1])); head.appendChild(num); wrap.appendChild(head); more.appendChild(row); more.appendChild(all); wrap.appendChild(more);
+      function fold() { wrap.classList.toggle("open", !!unfolded[g[0]]); head.setAttribute("aria-expanded", !!unfolded[g[0]]); more.hidden = !unfolded[g[0]]; }
+      head.onclick = function () { unfolded[g[0]] = !unfolded[g[0]]; fold(); }; fold();
       function live() { return list.filter(function (x) { return installed(x.e); }); }
       function paint() {
         row.innerHTML = ""; all.textContent = live().some(function (x) { return !isOff(g[0] + ":" + x.e.name, x.e); }) ? "Turn all off" : "Turn all on"; all.hidden = live().length < 2;
+        var on = live().filter(function (x) { return !isOff(g[0] + ":" + x.e.name, x.e); }).length; num.textContent = on ? on + (on === list.length ? " on" : " of " + list.length + " on") : "Off"; wrap.classList.toggle("off", !on);
         list.forEach(function (x) {
           var key = g[0] + ":" + x.e.name, ok = installed(x.e), b = el("button", ok ? "" : "gone", x.e.name), yes = ok && !isOff(key, x.e);
           if (x.n > 1) b.appendChild(el("small", "", "×" + x.n));
@@ -238,6 +242,8 @@
     $("count").textContent = R ? st.marks.length + (st.marks.length === 1 ? " beat mark" : " beat marks") + ". The edit will be " + (R.cuts.length - 1) + " parts, " + (st.song ? clock(R.start) + " to " + clock(R.start + R.len) + " of the song." : R.len.toFixed(1) + " seconds long.")
       : st.song ? "Press Play, then tap along with the button or the B key. Each tap is a cut." : "Add a song and tap the beats, or mark them in your comp and press “Use my open comp”.";
     if (!style) miss.push("a style"); if (!st.clips.length) miss.push("clips"); if (!R) miss.push("beat marks");
+    var turn = false; [!!style, !!st.clips.length, !!R, !miss.length].forEach(function (ok, i) { var s = $("s" + (i + 1)); s.classList.toggle("done", ok); s.classList.toggle("next", !ok && !turn && i < 3); if (!ok) turn = true; });
+    $("do").classList.toggle("ready", !miss.length);
     if (busy) return;
     $("go").disabled = !!miss.length; $("go").firstChild.textContent = st.last ? "Shuffle a new edit" : "Make edit"; $("remove").hidden = !st.last;
     if (miss.length && !$("msg").textContent) say("Still needs " + miss.join(", ").replace(/, ([^,]*)$/, " and $1") + "."); else if (!miss.length && /^Still needs/.test($("msg").textContent)) say("");

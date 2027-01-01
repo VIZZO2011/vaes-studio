@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/look.css">
 <link rel="stylesheet" href="css/autoedit.css">
 <link rel="stylesheet" href="css/music.css">
+<link rel="stylesheet" href="css/fresh.css">
 <link rel="stylesheet" href="css/splash.css">
 <link rel="stylesheet" href="css/ping.css">
 </head>
@@ -50,11 +51,11 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="home" role="tab">Home</button>
-    <button class="tab" data-tab="tracker" role="tab"><i class="tab-ico" aria-hidden="true">&#9678;</i>Tracker</button>
-    <button class="tab" data-tab="clips" role="tab">Clips</button>
-    <button class="tab" data-tab="captions" role="tab">Captions</button>
-    <button class="tab" data-tab="auto" role="tab">Auto Edit</button>
+    <button class="tab active" data-tab="home" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.200 12 4l8 7.200V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+    <button class="tab" data-tab="tracker" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M9 9.500v1M15 9.500v1M8.800 14.300c1.900 1.700 4.500 1.700 6.400 0"/></svg><span>Tracker</span></button>
+    <button class="tab" data-tab="clips" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z"/><path class="f" d="M10 9v6l5-3z"/></svg><span>Clips</span></button>
+    <button class="tab" data-tab="captions" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM7 11h6M16 11h1M7 15h2M12 15h5"/></svg><span>Captions</span></button>
+    <button class="tab" data-tab="auto" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 14.500 9.500M12.500 7.500l4 4"/><path class="f" d="M18.500 2c.3 2.400 1 3.200 3.500 3.500-2.500.3-3.200 1.100-3.500 3.500-.3-2.400-1-3.200-3.500-3.500 2.500-.3 3.200-1.100 3.500-3.500zM8 3c.2 1.700.8 2.300 2.500 2.500C8.800 5.700 8.200 6.300 8 8c-.2-1.700-.8-2.300-2.500-2.500C7.200 5.300 7.800 4.700 8 3z"/></svg><span>Auto Edit</span></button>
     <button class="tab" data-tab="beats" role="tab"><i class="tab-ico" aria-hidden="true">&#9835;</i>Auto Beats</button>
     <button class="tab" data-tab="flow" role="tab"><i class="tab-ico" aria-hidden="true">&#8765;</i>Flow</button>
     <span class="tab-glide" aria-hidden="true"></span>
@@ -78,36 +79,47 @@
       <div id="cl-track" hidden><div class="cl-how"><b>Cut out one person</b><p>Add a long video and click a face. VAES cuts every scene they're in, tracks them and saves the clips.</p></div><button class="forge-button" id="cl-long"><span>Add long video</span></button><div id="cl-people"></div></div>
     </section>
     <section id="tab-captions" class="tabpane">
-      <div class="cap-stage" aria-hidden="true"><b id="cap-sample"></b></div>
-      <h3 id="cap-name">The Classic</h3>
+      <div class="cap-stage"><b id="cap-sample" aria-hidden="true"></b><h3 id="cap-name">The Classic</h3></div>
+      <div class="cap-card">
       <div id="cap-colours" role="group" aria-label="Text colour"><button type="button" data-c="#ffffff" title="White" aria-label="White" style="--c:#ffffff"></button><button type="button" data-c="#111111" title="Black" aria-label="Black" style="--c:#111111"></button><button type="button" data-c="#ffd61a" title="Yellow" aria-label="Yellow" style="--c:#ffd61a"></button><button type="button" data-c="#ff8a3d" title="Orange" aria-label="Orange" style="--c:#ff8a3d"></button><button type="button" data-c="#ff3b4e" title="Red" aria-label="Red" style="--c:#ff3b4e"></button><button type="button" data-c="#ff7ac8" title="Pink" aria-label="Pink" style="--c:#ff7ac8"></button><button type="button" data-c="#b18cff" title="Purple" aria-label="Purple" style="--c:#b18cff"></button><button type="button" data-c="#5ee08a" title="Green" aria-label="Green" style="--c:#5ee08a"></button><label title="Any colour"><input type="color" id="cap-colour" value="#ffffff" aria-label="Any colour"></label></div>
       <div class="cap-fx"><label class="cap-blur"><span>Glow</span><input type="checkbox" id="cap-glow" checked></label><label class="cap-blur"><span>Shake and blur</span><input type="checkbox" id="cap-blur" checked></label></div>
+      </div>
       <div id="cap-pick">Click a clip in your timeline</div>
       <button class="forge-button" id="cap-go" type="button" disabled><span>Caption</span></button>
       <p class="note" id="cap-msg" role="status">I'll listen to that clip and put the words on it.</p>
       <div id="cap-fix" hidden><h3>Fix the words</h3><p class="note">Click a caption, type, then press Enter.</p><div id="cap-words"></div></div>
-      <button class="mini" id="cap-remove" type="button">Remove captions</button>
+      <button class="mini quiet" id="cap-remove" type="button">Remove captions</button>
     </section>
     <section id="tab-auto" class="tabpane">
-      <div class="au-head"><h3>Style</h3><button class="mini" id="au-add" type="button">Add project</button></div>
+      <div class="au-step" id="au-s1">
+      <div class="au-head"><h3><i class="au-n" aria-hidden="true">1</i>Style</h3><button class="mini" id="au-add" type="button">Add project</button></div>
       <div id="au-styles"></div>
       <div id="au-fx"></div>
-      <div class="au-head"><h3>Clips</h3><button class="mini" id="au-comp" type="button">Use my open comp</button></div>
+      </div>
+      <div class="au-step" id="au-s2">
+      <div class="au-head"><h3><i class="au-n" aria-hidden="true">2</i>Clips</h3><button class="mini" id="au-comp" type="button">Use my open comp</button></div>
       <div id="au-clips"></div>
-      <div class="au-head"><h3>Song and beats</h3><button class="mini" id="au-song" type="button">Add song</button></div>
+      </div>
+      <div class="au-step" id="au-s3">
+      <div class="au-head"><h3><i class="au-n" aria-hidden="true">3</i>Song</h3><button class="mini" id="au-song" type="button">Add song</button></div>
       <div id="au-beats" hidden>
         <canvas id="au-wave" height="84" role="img" aria-label="Song with your beat marks"></canvas>
         <canvas id="au-map" height="16" aria-hidden="true"></canvas>
         <div class="au-tap"><button id="au-play" class="mini" type="button">Play</button><button id="au-hit" type="button" aria-label="Tap the beat">Tap</button><button id="au-undo" class="mini" type="button">Undo</button><button id="au-clear" class="mini" type="button">Clear</button></div>
       </div>
       <p class="note" id="au-count"></p>
-      <h3>Layout</h3>
+      </div>
+      <div class="au-step" id="au-s4">
+      <div class="au-head"><h3><i class="au-n" aria-hidden="true">4</i>Layout</h3></div>
       <div class="cap-fx au-two"><label class="cap-blur"><span>Intro</span><input type="checkbox" id="au-intro"></label><label class="cap-blur"><span>Loop</span><input type="checkbox" id="au-loop" checked></label></div>
       <div class="cl-switch au-three" id="au-amount" role="group" aria-label="How many effects"><button type="button" data-v="0">Calm</button><button type="button" data-v="1" class="on">Normal</button><button type="button" data-v="2">Wild</button></div>
       <div class="cl-switch au-four" id="au-size" role="group" aria-label="Size"><button type="button" data-v="1080x1920">9:16</button><button type="button" data-v="1080x1350">4:5</button><button type="button" data-v="1080x1080" class="on">1:1</button><button type="button" data-v="1920x1080">16:9</button></div>
+      </div>
+      <div class="au-do" id="au-do">
       <button class="forge-button" id="au-go" type="button" disabled><span>Make edit</span></button>
       <p class="note" id="au-msg" role="status"></p>
-      <button class="mini" id="au-remove" type="button" hidden>Remove the last edit</button>
+      </div>
+      <button class="mini quiet" id="au-remove" type="button" hidden>Remove the last edit</button>
       <audio id="au-audio" preload="auto"></audio>
     </section>
     <section id="tab-tracker" class="tabpane">
