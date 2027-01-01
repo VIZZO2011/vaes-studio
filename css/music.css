@@ -1,0 +1,61 @@
+/* Music: a bar under every tab that opens into the full player */
+#mu-bar,#mu-sheet{--name:600 14px/1.3 "Segoe UI",Arial,sans-serif}
+#mu-bar{position:relative;flex:none;display:flex;align-items:center;gap:2px;margin:0 12px 6px;padding:7px 8px 7px 7px;border-radius:20px;background:linear-gradient(150deg,#ffffff24,#ffffff0a 45%,#ffffff14),#101114f2;border:1px solid var(--line);box-shadow:inset 0 1px #ffffff4d,0 -8px 24px -6px #000a;overflow:hidden}
+#mu-line{position:absolute;left:0;bottom:0;height:2px;background:var(--horizon);transition:width .25s linear}
+#mu-open{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+#mu-open span{min-width:0;flex:1}
+#mu-open b,#mu-open small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--name)}
+#mu-open small{font-weight:400;font-size:12px}
+.mu-art{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#17181c center/cover;color:#ffffffb3;box-shadow:inset 0 0 0 1px #ffffff26}
+.mu-art:not([style*="url("]){background-image:radial-gradient(120% 90% at 20% 0%,#ffffff3d,transparent 55%),linear-gradient(var(--a,160deg),#131418,#3a2a2c 55%,#8a5a49)}
+.mu-art[data-k="1"]:not([style*="url("]){background-image:radial-gradient(110% 90% at 90% 10%,#ffb48880,transparent 60%),linear-gradient(var(--a),#0d0e10,#33343a)}
+.mu-art[data-k="2"]:not([style*="url("]){background-image:radial-gradient(100% 100% at 50% 110%,#e8608099,transparent 62%),linear-gradient(var(--a),#101114,#26262b)}
+.mu-art[data-k="3"]:not([style*="url("]){background-image:linear-gradient(var(--a),#4b4d55,#131418 45%,#8f929b 72%,#1b1c20)}
+.mu-art svg{width:46%;height:46%}
+.mu-b{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;transition:color .2s,transform .15s,background .2s}
+.mu-b svg{width:22px;height:22px}.mu-b:hover{background:#ffffff1a}.mu-b:active{transform:scale(.92)}
+.i-pause,.on>.i-play{display:none}.on>.i-pause{display:block}
+.mu-none #mu-n{display:none}
+.mu-eq{display:none;align-items:flex-end;gap:2px;width:14px;height:14px;margin:0 4px}
+.mu-low .mu-eq{display:flex}.mu-eq i{flex:1;height:30%;border-radius:1px;background:var(--peach);animation:mu-eq .7s ease-in-out infinite alternate}.mu-eq i:nth-child(2){animation-delay:-.3s}.mu-eq i:nth-child(3){animation-delay:-.5s}
+@keyframes mu-eq{to{height:100%}}.calm .mu-eq i{animation:none;height:60%}
+
+#mu-sheet{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:#0a0a0c;transform:translateY(102%);visibility:hidden;transition:transform .36s cubic-bezier(.2,.85,.25,1),visibility 0s .36s;overflow:hidden}
+#mu-sheet.open{transform:none;visibility:visible;transition:transform .36s cubic-bezier(.2,.85,.25,1)}
+.calm #mu-sheet{transition:none}
+#mu-glow{position:absolute;inset:-60px -60px auto;height:460px;background:radial-gradient(70% 70% at 50% 40%,#ffb48838,#e8608014 55%,transparent 75%) center/cover;filter:blur(46px) saturate(1.3);opacity:.6;-webkit-mask:linear-gradient(#000 45%,transparent);pointer-events:none}
+.mu-top{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px 8px 10px}
+.mu-top .cl-switch{flex:1;display:grid;grid-template-columns:1fr 1fr}
+.mu-body{position:relative;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:8px 20px 24px;scrollbar-width:thin;scrollbar-color:#3d3d44 transparent}
+.mu-body>*{flex-shrink:0}
+#mu-C{width:min(100%,38vh,320px);min-width:170px;height:auto;aspect-ratio:1;margin:0 auto;border-radius:22px;box-shadow:0 0 0 1px #ffffff2e,0 24px 50px -12px #000,0 10px 40px -10px #ffb48840;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#mu-C svg{width:30%;height:30%}body:not(.mu-on) #mu-C{transform:scale(.94)}
+.mu-name{display:flex;align-items:center;gap:10px}.mu-name>div{flex:1;min-width:0}
+.mu-name h3{margin:0;font:700 21px/1.25 "Segoe UI",Arial,sans-serif;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mu-name p{margin:3px 0 0;font:400 14px/1.3 "Segoe UI",Arial,sans-serif;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mu-love{color:var(--soft)}#mu-love.on{color:var(--rose)}.mu-none #mu-love,.mu-sp #mu-love{display:none}
+#mu-sheet input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:20px;margin:0;background:none;cursor:pointer}
+#mu-sheet input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,transparent var(--p,0%),#2c2c32 0),var(--horizon)}
+#mu-sheet input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border:0;border-radius:50%;background:var(--chrome);box-shadow:0 1px 5px #000}
+.mu-seek div{display:flex;justify-content:space-between;font:400 12px "Segoe UI",Arial,sans-serif;color:var(--soft);font-variant-numeric:tabular-nums}.mu-none .mu-seek,.mu-sp .mu-seek{display:none}
+.mu-keys{display:flex;align-items:center;justify-content:space-between;max-width:330px;width:100%;margin:0 auto}
+.mu-keys .mu-b svg{width:27px;height:27px}#mu-shuf,#mu-rep{position:relative;color:var(--soft)}#mu-shuf svg,#mu-rep svg{width:21px;height:21px}
+#mu-shuf.on,#mu-rep.on{color:var(--peach)}#mu-shuf.on::after,#mu-rep.on::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--peach)}
+#mu-rep.one::before{content:"1";position:absolute;top:4px;right:5px;font:700 10px "Segoe UI",Arial,sans-serif}.mu-sp #mu-shuf,.mu-sp #mu-rep{visibility:hidden}
+#mu-P{flex:none;display:grid;place-items:center;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:var(--chrome);color:#131418;cursor:pointer;box-shadow:0 0 0 1px #fff6,0 10px 28px -6px #ffb488a6,0 4px 10px #000a;transition:transform .15s,filter .2s}#mu-P:hover{filter:brightness(1.07)}#mu-P:active{transform:scale(.95)}#mu-P svg{width:30px;height:30px}
+#mu-openspot{align-self:center}
+.mu-vol{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:14px}.mu-vol span{flex:none}.mu-vol input{flex:1;min-width:0}.mu-vol output{flex:none;min-width:42px;text-align:right;color:var(--peach)}
+.mu-duck{display:grid;gap:8px;padding:12px 15px;border-radius:20px;background:var(--glass);border:1px solid var(--line);transition:border-color .3s}.mu-low .mu-duck{border-color:var(--peach)}.mu-duck .cap-blur{padding:0;font-size:15px}.mu-duck .note{margin:0}.mu-duck .note:empty,#mu-msg:empty{display:none}
+#mu-duckrow[hidden]{display:none}
+#mu-lib{display:grid;gap:10px}#mu-lib[hidden]{display:none}#mu-lib h3{margin:0;font-size:19px;color:var(--ink)}#mu-lib .au-head{margin:0!important}#mu-lib .au-head span{display:flex;gap:6px}#mu-lib .mini{padding:6px 11px!important}#mu-msg{margin:0}
+.mu-find{display:flex;gap:8px}.mu-find[hidden]{display:none}
+#mu-find{flex:1;min-width:0;padding:10px 14px;border-radius:18px;border:1px solid var(--line);background:#08090ad9;color:var(--ink);font:14px "Segoe UI",Arial,sans-serif!important}#mu-find:focus{border-color:var(--peach)}
+#mu-find[hidden],#mu-onlyliked[hidden]{display:none}#mu-onlyliked[aria-pressed=true]{border-color:var(--rose)!important;color:#fff!important}
+#mu-list{display:grid}
+.mu-row{display:flex;align-items:center;gap:2px;padding:5px 0;border-radius:14px}.mu-row+.mu-row{border-top:1px solid #ffffff12}
+.mu-pick{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:0;border:0;background:none;text-align:left;color:var(--ink);cursor:pointer}.mu-pick span{min-width:0;flex:1}
+.mu-pick b,.mu-pick small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--name)}.mu-pick small{font-weight:400;font-size:12px}
+.mu-row.on b{color:var(--peach)}.mu-pick:hover b{color:#fff}.mu-row.gone{opacity:.5}
+.mu-h,.mu-x{flex:none;width:30px;height:34px;padding:0;border:0;background:none;color:#86858c;font-size:16px;cursor:pointer}.mu-h.on{color:var(--rose)}.mu-x{font-size:11px}.mu-h:hover,.mu-x:hover{color:#fff}
+.mu-none:not(.mu-sp) .mu-body>:not(#mu-lib){display:none}
+#mu-lib .mini{white-space:nowrap}
