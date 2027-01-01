@@ -1,13 +1,16 @@
 // Opening screen: a streak of light runs round the logo's own ring and lights the chrome while After Effects gets ready.
-// Plays once each time After Effects opens, not on a reload. Click it to skip.
+// Plays every time the panel opens, not on the reload button. Click it to skip.
+// The panel can load long before After Effects has a window to show it in, so the show only starts once After Effects answers quickly and steadily.
 (function () {
   var box = document.getElementById("splash"); if (!box) return;
   var cv = box.querySelector("canvas"), c = cv.getContext("2d"), word = box.querySelector("p"), host = window.__adobe_cep__, test = /splash-test/.test(location.hash);
   var HID = "111111100000000001111111111111111100000011110000000111111111111111110000000001111111111111000000000000000000000001111111"; // where the letters cover the ring
   var calm = false; try { calm = JSON.parse(localStorage.getItem("vaes.settings") || "{}").motion === false; } catch (e) {}
-  calm = calm || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function gone() { document.body.classList.remove("splashing"); if (box.parentNode) box.parentNode.removeChild(box); over = true; }
-  var over = false; if (/vaesReload=/.test(location.search)) return gone();
+  function gone() { if (!over) note("gone"); document.body.classList.remove("splashing"); if (box.parentNode) box.parentNode.removeChild(box); over = true; }
+  var log = { at: new Date().toString(), calm: calm }, born = Date.now();
+  // How long each step took, kept in the VAES folder in case the screen ever misbehaves again.
+  function note(k) { log[k] = Date.now() - born; try { if (k !== "gone" || !host) return; var d = decodeURIComponent(host.getSystemPath("userData")).replace(/^file:\/+(?=[A-Za-z]:)/, "").replace(/^file:\/\//, "") + "/VAES"; window.cep.fs.makedir(d); window.cep.fs.writeFile(d + "/opening.json", JSON.stringify(log)); } catch (e) {} }
+  var over = false, shown = 0; if (/vaesReload=/.test(location.search)) { over = true; return gone(); }
   document.body.classList.add("splashing");
 
   var logo = new Image(), lit = document.createElement("canvas"), l = lit.getContext("2d"), W = 0, H = 0, S = 1, R = 1, ox, oy;
@@ -73,13 +76,13 @@
     ribbon(oy + 274 * S / 2 + 48, fade * Math.min(1, t * 2)); c.globalCompositeOperation = "source-over";
   }
   function step(dt) {
-    t += dt;
-    var all = ready.page && ready.hole && ready.host || t > 12, goal = Math.min(ready.page ? ready.hole ? all ? 1 : 0.86 : 0.7 : 0.4, 0.1 + t / 1.5);
+    t += dt; if (ready.host) shown += dt;
+    var all = ready.page && ready.hole && ready.host, goal = Math.min(ready.page ? ready.hole ? all ? 1 : 0.86 : 0.7 : 0.4, 0.1 + t / 1.5);
     bar += (goal - bar) * Math.min(1, dt * 7); if (flash >= 0) bar = Math.min(1, bar + dt * 5);
     if (flash < 0) {
       var was = ang; ang += dt * 5.9 * soft(0.25 + t * 1.4);
       var lap = Math.ceil((was - END) / PI2) * PI2 + END; // the light always finishes at the star, top right
-      if (all && t > 1.35 && was < lap && ang >= lap) { ang = lap; flash = 0; word.textContent = "Ready"; word.classList.add("on"); }
+      if (all && shown > 1.35 && t > 1.35 && was < lap && ang >= lap) { ang = lap; flash = 0; word.textContent = "Ready"; word.classList.add("on"); }
     } else { flash += dt; if (flash > 0.8 && leave < 0) { leave = 0; box.classList.add("out"); document.body.classList.remove("splashing"); } if (leave >= 0) { leave += dt; if (leave > 0.6) return gone(); } }
     draw();
   }
@@ -87,10 +90,20 @@
   box.onclick = quit; document.addEventListener("keydown", function () { if (!over) quit(); });
   window.addEventListener("load", function () { ready.page = true; setTimeout(function () { ready.hole = true; }, 60); });
   window.addEventListener("resize", function () { if (!over) size(); });
-  // After Effects answers once it has finished opening. It also remembers whether this is the first time since it opened.
-  if (host) host.evalScript("$.global.vaesOpened?'again':($.global.vaesOpened=1,'first')", function (r) { if (r === "again" && !test) return quit(); ready.host = true; });
+  // Ask After Effects something tiny until it has answered fast four times in a row: then it's open and on screen.
+  var good = 0;
+  function open() {
+    if (ready.host || over) return; ready.host = true; note("open");
+    if (t > 2.5) { t = bar = 0; ang = Math.PI * 0.93; } // it was hidden until now, so start from the top
+    if (calm) setTimeout(quit, 1100);
+  }
+  function ask() {
+    if (ready.host || over) return; var sent = Date.now();
+    host.evalScript("1", function () { if (!log.answer) note("answer"); good = Date.now() - sent < 160 ? good + 1 : 0; if (good >= 4) return open(); setTimeout(ask, 180); });
+  }
+  if (host && !test) { ask(); setTimeout(open, 60000); setTimeout(function () { if (!over && flash < 0) word.textContent = "Loading... click to skip"; }, 8000); } else if (host) ready.host = true;
   size(); window.vaesSplash = { step: step, ready: ready };
-  if (calm) { box.classList.add("calm"); flash = 1; bar = 1; word.textContent = ""; logo.onload = draw; draw(); setTimeout(quit, 900); return; }
+  if (calm) { box.classList.add("calm"); flash = 1; bar = 1; word.textContent = ""; logo.onload = draw; draw(); if (ready.host) setTimeout(quit, 900); return; }
   if (test) return;
   var last = 0;
   (function loop(now) { if (over) return; if (last) step(Math.min(0.045, Math.max(0, (now - last) / 1000))); last = now; requestAnimationFrame(loop); })(0);

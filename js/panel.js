@@ -654,6 +654,8 @@
   }
   const reloadBtn = $("reload-button");
   if (reloadBtn) reloadBtn.addEventListener("click", reloadPanel);
+  // Opening the page again without the reload mark plays the opening screen.
+  $("set-opening").addEventListener("click", () => { if (window.vaesAuto && window.vaesAuto.busy()) return; window.location.replace(String(window.location.href).split(/[?#]/)[0]); });
 
   // ---- settings ----
   const SETTINGS_KEY = "vaes.settings";
