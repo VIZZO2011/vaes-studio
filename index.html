@@ -14,11 +14,13 @@
 <link rel="stylesheet" href="css/ping.css">
 <link rel="stylesheet" href="css/mimi.css">
 <link rel="stylesheet" href="css/themes.css">
+<link rel="stylesheet" href="css/hole.css">
 </head>
 <body>
 <div id="splash"><canvas aria-hidden="true"></canvas><p role="status">Loading...</p></div>
 <script src="js/themes.js"></script>
 <script src="js/splash.js"></script>
+<div id="bh-sky" aria-hidden="true"><i></i></div>
 <div class="ambient ambient-one"></div>
 <div class="ambient ambient-two"></div>
 <div class="ambient ambient-three"></div>
@@ -68,7 +70,7 @@
     <!-- ============ TRACKER ============ -->
     <section id="tab-home" class="tabpane active">
       <div class="hi"><div><b id="hm-hi"></b><small id="hm-date"></small></div><button id="hm-pfp" title="Change picture" aria-label="Change profile picture">＋</button></div>
-      <div class="orb"><div class="hole"><canvas id="hm-hole" width="340" height="212" aria-hidden="true"></canvas><b id="hm-time">0h 00m</b></div><div class="orb-foot"><small>in After Effects today</small><span id="hm-total"></span></div></div>
+      <div class="orb"><div class="hole"><video id="hm-loop" muted loop playsinline preload="auto" aria-hidden="true"></video><canvas id="hm-hole" width="340" height="212" aria-hidden="true"></canvas><b id="hm-time">0h 00m</b></div><div class="orb-foot"><small>in After Effects today</small><span id="hm-total"></span></div></div>
       <div class="days"><h3 id="hm-streak"></h3><div id="hm-week"></div></div>
       <div id="hm-stats"></div>
       <div id="hm-space" hidden>
@@ -376,6 +378,7 @@
 <script src="js/updater.js"></script>
 <script src="js/home.js"></script>
 <script src="js/hole.js"></script>
+<script src="js/pull.js"></script>
 <script src="js/mesh.js"></script>
 <script src="js/smooth.js"></script>
 <script src="js/clips.js"></script>

@@ -80,9 +80,9 @@
   }
   window.vaesHole = draw; // for previews
   setTimeout(function () {
-    trace(); draw(0);
+    if (cv.offsetParent) { trace(); draw(0); }
     (function loop(t) {
-      if (t && cv.offsetParent && t - last > 40 && !/\b(calm|rest)\b/.test(document.body.className)) { last = t; draw(t); }
+      if (t && cv.offsetParent && t - last > 40 && !/\b(calm|rest)\b/.test(document.body.className)) { last = t; if (!hits) trace(); draw(t); }
       requestAnimationFrame(loop);
     })(0);
   }, 30);

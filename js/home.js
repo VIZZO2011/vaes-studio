@@ -27,7 +27,7 @@
     $("date").textContent = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
     $("time").textContent = hm(data.days[key(now)] || 0);
     var total = 0; for (var k in data.days) total += data.days[k];
-    $("total").textContent = hm(total) + " all time";
+    $("total").textContent = hm(total) + " all time"; document.documentElement.style.setProperty("--fed", (0.78 + 0.34 * Math.min(1, (data.days[key(now)] || 0) / 14400)).toFixed(2)); // the black hole brightens up to 4 hours in
     var streak = 0, i = used(now) ? 0 : 1; while (used(ago(i++))) streak++;
     $("streak").textContent = streak + " day streak";
     var best = 0, run = 0, count = 0, wk = 0;

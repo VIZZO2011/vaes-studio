@@ -44,7 +44,7 @@
   // Loading bar: a ribbon of light that keeps twisting as it grows.
   function ribbon(y, fade) {
     var full = Math.min(200, W * 0.5), w = full * bar, x = ox - full / 2, i, n = 40, g = c.createLinearGradient(x, 0, x + full, 0), up = [], dn = [], big = 6.5 * (1 - soft(flash > 0 ? flash * 3 : 0));
-    g.addColorStop(0, "#8f6bb8"); g.addColorStop(0.28, "#e86080"); g.addColorStop(0.55, "#ffb488"); g.addColorStop(0.8, "#ffe2c6"); g.addColorStop(1, "#ffffff");
+    g.addColorStop(0, document.body.classList.contains("t-hole") ? "#8a1f22" : "#8f6bb8"); g.addColorStop(0.28, "#e86080"); g.addColorStop(0.55, "#ffb488"); g.addColorStop(0.8, "#ffe2c6"); g.addColorStop(1, "#ffffff");
     c.globalAlpha = 0.16 * fade; c.fillStyle = "#fff"; c.fillRect(x, y - 0.5, full, 1); if (w < 2) { c.globalAlpha = 1; return; }
     for (i = 0; i <= n; i++) { var u = i / n, e = Math.sin(Math.PI * u) * big; up.push([x + w * u, y + e * Math.sin(t * 5.2 + u * 1.3) - 0.8]); dn.push([x + w * u, y + e * Math.sin(t * 5.2 + 1.5 + u * 2.4) + 0.8]); }
     c.fillStyle = g; c.beginPath(); up.concat(dn.reverse()).forEach(function (p, i) { c[i ? "lineTo" : "moveTo"](p[0], p[1]); }); c.closePath();

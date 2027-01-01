@@ -167,10 +167,10 @@
     var box = $("clips"); box.innerHTML = "";
     st.clips.forEach(function (c, i) {
       var d = el("div", "au-clip"), v = el("video"), x = el("button", "au-x", "✕");
-      v.muted = true; v.preload = "metadata"; v.src = url(c.file) + "#t=" + ((c.a || 0) + 0.3); v.title = c.name;
-      v.onloadedmetadata = function () { if (isFinite(v.duration)) c.dur = v.duration; };
+      v.muted = true; v.preload = "metadata"; v.src = c.pic ? url(c.pic) + "#t=" + (c.picAt + 0.3) : url(c.file) + "#t=" + ((c.a || 0) + 0.3); v.title = c.name;
+      v.onloadedmetadata = function () { if (isFinite(v.duration) && !/^comp:/.test(c.file)) c.dur = v.duration; };
       v.onerror = function () { d.classList.add("blank"); d.setAttribute("data-n", c.name); };
-      x.title = "Remove"; x.setAttribute("aria-label", "Remove " + c.name); x.onclick = function () { st.clips.splice(i, 1); save(); clips(); ready(); };
+      x.title = "Remove"; x.setAttribute("aria-label", "Remove " + c.name); x.onclick = function () { if (window.vaesPull) window.vaesPull.pull(d); st.clips.splice(i, 1); save(); clips(); ready(); };
       d.appendChild(v); d.appendChild(x); box.appendChild(d);
     });
     var add = el("button", "au-more", st.clips.length ? "+" : "+ Add clips"); add.setAttribute("aria-label", "Add clips"); if (!st.clips.length) add.classList.add("big"); add.onclick = pick; box.appendChild(add);
@@ -188,7 +188,7 @@
       r.split("\n").forEach(function (line) {
         var p = line.split("|");
         if (p[0] === "comp") { var s = p[1] + "x" + p[2]; st.fps = +p[3]; st.size = s; }
-        if (p[0] === "clip") got.push({ file: un(p[1]), a: +p[2], b: +p[3], name: un(p[4]) });
+        if (p[0] === "clip") got.push({ file: un(p[1]), a: +p[2], b: +p[3], name: un(p[4]), pic: p[5] ? un(p[5]) : "", picAt: +p[6] || 0 });
         if (p[0] === "song") song = { file: un(p[1]), at: +p[2], a: p[3] - p[2], b: p[4] - p[2], name: un(p[5]) };
         if (p[0] === "mark") marks.push(+p[1]);
       });
@@ -196,6 +196,7 @@
       if (song) { st.song = song; marks = marks.map(function (t) { return t - song.at; }); } else if (marks.length) st.song = null;
       if (marks.length) st.marks = marks.sort(function (x, y) { return x - y; });
       save(); clips(); opts(); music(); ready();
+      if (!got.length) return say("I couldn't find any clips in that comp. Open the one with your clips in it, then press this again.", true);
       say("Found " + got.length + (got.length === 1 ? " clip, " : " clips, ") + (song ? "a song and " : "no song and ") + marks.length + " beat marks.");
     });
   };
@@ -291,14 +292,14 @@
     else if (miss.length && /^Still needs/.test($("msg").textContent)) say("Still needs " + miss.join(", ").replace(/, ([^,]*)$/, " and $1") + ".");
   }
   function bar(p, t) { $("go").style.setProperty("--done", p + "%"); $("go").firstChild.textContent = t; }
-  function done(t, bad) { busy = false; bar(0, ""); opts(); say(t, bad); ready(); }
+  function done(t, bad) { busy = false; if (window.vaesPull) window.vaesPull.stop(); bar(0, ""); opts(); say(t, bad); ready(); }
   $("go").onclick = function () {
     if (busy || !host) return;
     busy = true; $("go").disabled = true; audio.pause(); say("");
     if (hearing && !wave) { bar(2, "Listening to the song…"); var once = false, go = function () { if (!once) { once = true; build(); } }; hearing.then(go, go); setTimeout(go, 20000); } else build();
   };
   function build() {
-    bar(3, "Planning…");
+    bar(3, "Planning…"); if (window.vaesPull) window.vaesPull.start();
     var size = st.size.split("x"), song = st.song && st.song.b ? st.song : null, plan, n = 0, made = [], lost = {}, root = 0, comp = 0;
     try {
       plan = window.VaesPlan[style.pack ? "recipe" : "make"]({ pack: style.pack, fades: style.pack && !isOff("flash:Dips to black", {}), dark: style.pack && !isOff("flash:Black flickers", {}), white: style.pack && !isOff("flash:White flashes", {}), small: song && wave ? wave.small : null, parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
@@ -316,7 +317,7 @@
     }
     cep.fs.makedir(tmp); st.count = (st.count || 0) + 1;
     var send = { name: "VAES edit " + st.count, w: +size[0], h: +size[1], fps: st.fps || 60, len: plan.len, song: song ? { file: song.file, at: plan.start } : null, marks: plan.marks,
-      parts: plan.parts.map(function (s) { return { name: s.name, a: s.a, b: s.b, file: s.file, start: s.start, from: s.from, to: s.to, intro: s.intro, loop: s.loop, seam: s.seam, fade: s.fade || "" }; }) };
+      parts: plan.parts.map(function (s) { return { name: s.name, a: s.a, b: s.b, file: s.file, label: st.clips[s.clip] ? st.clips[s.clip].name : "", start: s.start, from: s.from, to: s.to, intro: s.intro, loop: s.loop, seam: s.seam, fade: s.fade || "" }; }) };
     bar(6, "Cutting to the beat…");
     jsx("vaesAeStart(" + code(send) + ")").then(function (r) {
       var p = r.split("|"); if (p[0] !== "ok") throw new Error(r); comp = +p[1]; root = +p[2]; st.last = root; save();

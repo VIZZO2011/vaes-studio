@@ -2,25 +2,49 @@
 function vaesAeQ(s) { return encodeURIComponent(String(s)); }
 
 // What is in the open comp: clips, song and beat marks. One line each, values percent-encoded.
+// A clip can be a video, a picture, or a comp (a tracked clip, for example). A comp that only holds clips one after another is opened up instead.
+function vaesAeIsClip(l) {
+  var s = l.source; if (!l.enabled || l.adjustmentLayer || l.nullLayer || l.guideLayer || l.stretch <= 0) return false;
+  if (s instanceof CompItem) return s.numLayers > 0 && l.hasVideo;
+  return s instanceof FootageItem && !!s.file && s.hasVideo;
+}
+function vaesAeRow(c) { // the clips of a comp when they play one after another, or null
+  var a = [], i; for (i = 1; i <= c.numLayers; i++) if (vaesAeIsClip(c.layer(i))) a.push(c.layer(i));
+  if (a.length < 2) return null; a.sort(function (x, y) { return x.inPoint - y.inPoint; });
+  for (i = 1; i < a.length; i++) if (a[i].inPoint < a[i - 1].outPoint - 0.2) return null;
+  return a;
+}
+function vaesAeFace(s, t, depth) { // a video inside a comp to show as its picture
+  var i, l, r; for (i = s.numLayers; i >= 1; i--) { l = s.layer(i); if (!vaesAeIsClip(l)) continue;
+    r = (Math.max(t, l.inPoint) - l.startTime) * 100 / l.stretch; if (!(l.source instanceof CompItem)) return [l.source.file.fsName, Math.max(0, r)]; if (depth < 4) { r = vaesAeFace(l.source, Math.max(0, r), depth + 1); if (r) return r; } }
+  return null;
+}
 function vaesAeComp() {
-  var c = app.project ? app.project.activeItem : null, out = [], clips = [], song = null, i, j, l, s, m;
+  var c = app.project ? app.project.activeItem : null, out = [], clips = [], song = null, marks = [], i;
   if (!(c instanceof CompItem)) return "no|Open the comp with your clips, song and beat marks first.";
   out.push(["comp", c.width, c.height, c.frameRate, vaesAeQ(c.name)].join("|"));
-  for (i = 1; i <= c.numLayers; i++) {
-    l = c.layer(i); s = l.source;
-    if (!l.enabled && !l.hasAudio) continue;
-    if (!(s instanceof FootageItem) || !s.file) continue;
-    if (l.enabled && s.hasVideo && !l.adjustmentLayer && l.stretch > 0 && !l.timeRemapEnabled) {
-      var r = 100 / l.stretch, from = s.mainSource.isStill ? 0 : Math.max(0, (l.inPoint - l.startTime) * r);
-      clips.push({ at: l.inPoint, t: ["clip", vaesAeQ(s.file.fsName), from, s.mainSource.isStill ? 0 : Math.min(s.duration, (l.outPoint - l.startTime) * r), vaesAeQ(s.name)].join("|") });
-    } else if (!s.hasVideo && s.hasAudio && l.audioEnabled && !song) song = l;
-  }
-  clips.sort(function (a, b) { return a.at - b.at; });
-  for (i = 0; i < clips.length; i++) out.push(clips[i].t);
-  if (song) out.push(["song", vaesAeQ(song.source.file.fsName), song.startTime, song.inPoint, Math.min(song.outPoint, c.duration), vaesAeQ(song.source.name)].join("|"));
-  var spots = [c.markerProperty];
-  for (i = 1; i <= c.numLayers; i++) if (c.layer(i).hasAudio) spots.push(c.layer(i).property("ADBE Marker"));
-  for (i = 0; i < spots.length; i++) { m = spots[i]; for (j = 1; m && j <= m.numKeys; j++) out.push("mark|" + m.keyTime(j)); }
+  // `off`: where this comp's zero sits in the open comp. lo, hi: the part of it that shows.
+  (function scan(d, off, lo, hi, depth) {
+    var i, j, l, s, m, r, a, b, f; for (j = 1; d.markerProperty && j <= d.markerProperty.numKeys; j++) marks.push(d.markerProperty.keyTime(j) + off);
+    for (i = 1; i <= d.numLayers; i++) {
+      l = d.layer(i); s = l.source; if (l.hasAudio && !(s instanceof CompItem)) { m = l.property("ADBE Marker"); for (j = 1; m && j <= m.numKeys; j++) marks.push(m.keyTime(j) + off); }
+      if (!l.enabled && !l.hasAudio) continue; a = Math.max(l.inPoint, lo); b = Math.min(l.outPoint, hi);
+      if (vaesAeIsClip(l)) {
+        if (b - a < 0.04) continue; r = 100 / l.stretch;
+        if (s instanceof CompItem) {
+          if (depth < 4 && !l.timeRemapEnabled && Math.abs(l.stretch - 100) < 0.01 && vaesAeRow(s)) { scan(s, off + l.startTime, a - l.startTime, b - l.startTime, depth + 1); continue; }
+          m = l.timeRemapEnabled ? [0, s.duration] : [Math.max(0, (a - l.startTime) * r), Math.min(s.duration, (b - l.startTime) * r)]; f = vaesAeFace(s, m[0], 0) || ["", 0];
+          clips.push({ at: a + off, t: ["clip", vaesAeQ("comp:" + s.id), m[0], m[1], vaesAeQ(s.name), vaesAeQ(f[0]), f[1]].join("|") });
+        } else {
+          var still = s.mainSource.isStill, whole = l.timeRemapEnabled || still;
+          clips.push({ at: a + off, t: ["clip", vaesAeQ(s.file.fsName), whole ? 0 : Math.max(0, (a - l.startTime) * r), still ? 0 : whole ? s.duration : Math.min(s.duration, (b - l.startTime) * r), vaesAeQ(s.name)].join("|") });
+        }
+      } else if (s instanceof FootageItem && s.file && !s.hasVideo && s.hasAudio && l.audioEnabled && !song) song = { l: l, off: off, a: a, b: b };
+    }
+  })(c, 0, 0, c.duration, 0);
+  clips.sort(function (a, b) { return a.at - b.at; }); for (i = 0; i < clips.length; i++) out.push(clips[i].t);
+  if (song) out.push(["song", vaesAeQ(song.l.source.file.fsName), song.l.startTime + song.off, song.a + song.off, Math.min(song.b + song.off, c.duration), vaesAeQ(song.l.source.name)].join("|"));
+  for (i = 0; i < marks.length; i++) if (marks[i] >= 0 && marks[i] <= c.duration) out.push("mark|" + marks[i]);
   return out.join("\n");
 }
 // After Effects builds the whole list of effects again every time app.effects is read, so read it once and remember the names until it closes.
@@ -41,7 +65,11 @@ function vaesAePresets(names) {
 }
 
 function vaesAeFind(id) { for (var i = 1; i <= app.project.numItems; i++) if (app.project.item(i).id === id) return app.project.item(i); return null; }
-function vaesAeImport(path, bin) {
+function vaesAeImport(path, bin, name) {
+  if (path.indexOf("comp:") === 0) { // a clip that is a comp in this project
+    var k = vaesAeFind(+path.slice(5)); if (!(k instanceof CompItem)) throw new Error("the comp \"" + (name || "clip") + "\" isn't in this project any more. Press \"Use my open comp\" again");
+    return k;
+  }
   var f = new File(path), i, it;
   for (i = 1; i <= app.project.numItems; i++) { it = app.project.item(i); if (it instanceof FootageItem && it.file && it.file.fsName === f.fsName) return it; }
   if (!f.exists) throw new Error("I can't find " + decodeURI(f.name));
@@ -60,7 +88,7 @@ function vaesAeStart(p) {
     if (p.song) { l = main.layers.add(vaesAeImport(p.song.file, bin)); l.name = "Song"; l.startTime = -p.song.at; l.label = 11; if (l.hasVideo) l.enabled = false; }
     for (i = 0; i < p.parts.length; i++) {
       s = p.parts[i];
-      var src = vaesAeImport(s.file, bin), still = src.mainSource.isStill, len = T(s.b) - T(s.a), room = Math.max(len * 2.5, len + 0.5), c = P.items.addComp(s.name, p.w, p.h, 1, room, p.fps), t = -s.from, span = still ? 0 : (s.to || src.duration) - s.start;
+      var src = vaesAeImport(s.file, bin, s.label), still = !(src instanceof CompItem) && src.mainSource.isStill, len = T(s.b) - T(s.a), room = Math.max(len * 2.5, len + 0.5), c = P.items.addComp(s.name, p.w, p.h, 1, room, p.fps), t = -s.from, span = still ? 0 : (s.to || src.duration) - s.start;
       c.parentFolder = pre;
       do { // repeat the clip if the beat is longer than it
         l = c.layers.add(src); var k = Math.max(p.w / src.width, p.h / src.height) * 100;
