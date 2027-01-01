@@ -69,6 +69,7 @@ function vaesAeStart(p) {
       } while (t + s.start < room - 0.001);
       l = main.layers.add(c); l.name = s.name; l.startTime = T(s.a); l.inPoint = T(s.a); l.outPoint = T(s.b); l.label = s.intro ? 9 : s.loop ? 14 : 8; l.motionBlur = true; l.comment = "VAES beat " + i;
       if (l.hasAudio) l.audioEnabled = false;
+      if (s.fade) vaesAeFade(l, T(s.a), T(s.b), s.fade);
       if (s.intro) { // the movement is a preset, this is only the fade from black
         if (!s.seam) vaesAeTr(l, "Opacity").setValuesAtTimes([T(s.a), T(s.a) + Math.min(0.6, len / 2)], [0, 100]);
       }
@@ -78,6 +79,37 @@ function vaesAeStart(p) {
     app.endUndoGroup();
     return "ok|" + main.id + "|" + root.id;
   } catch (e) { app.endUndoGroup(); return "I couldn't make the comp: " + e.toString(); }
+}
+
+// Fades with the project's own curves. Speeds are per second, so they stretch with the beat.
+function vaesAeFade(l, a, b, kind, m) {
+  var d = b - a, o = vaesAeTr(l, "Opacity"), ks = { "out": [[a, 100, 0, 16.7, -0.9, 69.4], [b, 0, -400, 20.4, 0, 16.7]], "in": [[a, 0, 0, 33.3, 443, 18.2], [b, 100, 1.4, 66.9, 0, 33.3]] }[kind];
+  if (kind === "slice") ks = [[a, 0, 0, 16.7, 27.9, 33.5], [m, 100, 2.4, 100, -13, 79.2], [b, 0, -33.4, 55.5, 0, 16.7]];
+  var i, k; for (i = 0; i < ks.length; i++) o.setValueAtTime(ks[i][0], ks[i][1]);
+  for (i = 0; i < ks.length; i++) { k = ks[i]; o.setInterpolationTypeAtKey(i + 1, KeyframeInterpolationType.BEZIER); o.setTemporalEaseAtKey(i + 1, [new KeyframeEase(k[2] / d, k[3])], [new KeyframeEase(k[4] / d, k[5])]); }
+}
+// An adjustment layer over the clips from a to b (peaking at m for a slice), with presets whose first keyframe sits at `from`.
+function vaesAeOver(compId, name, a, b, m, from, files) {
+  var c = vaesAeFind(compId), i, n, x, e, ax, q, w, bad = [], fx, l;
+  if (!(c instanceof CompItem)) return "The edit was closed or deleted.";
+  app.beginUndoGroup("VAES Auto Edit " + name);
+  try {
+    var T = function (t) { return Math.round(t * c.frameRate) / c.frameRate; };
+    l = c.layers.addSolid([1, 1, 1], name, c.width, c.height, 1, c.duration); l.source.parentFolder = c.parentFolder; l.adjustmentLayer = true; l.name = name; l.label = name === "SHAKE" ? 1 : name === "TIME SLICE" ? 10 : 13; l.comment = "VAES over";
+    l.startTime = 0; fx = l.property("ADBE Effect Parade"); if (app.project.activeItem !== c) c.openInViewer();
+    for (i = 0; i < files.length; i++) {
+      for (n = 1; n <= c.numLayers; n++) c.layer(n).selected = false;
+      l.selected = true; c.time = files[i][1]; n = fx.numProperties;
+      try { l.applyPreset(new File(files[i][0])); } catch (x1) { bad.push(i); continue; }
+      fx = l.property("ADBE Effect Parade"); if (fx.numProperties <= n) { bad.push(i); continue; }
+      for (n = n + 1; n <= fx.numProperties; n++) { e = fx.property(n); if (e.matchName === "S_Shake") for (ax = ["Wrap X", "Wrap Y"], q = 0; q < 2; q++) try { w = e.property(ax[q]); if (w && !w.numKeys && w.value === 1) w.setValue(3); } catch (x2) {} }
+    }
+    if (bad.length === files.length) { l.source.remove(); app.endUndoGroup(); return "ok|" + bad.join(","); }
+    // The keyframes were put down from 0, so sliding the layer puts them where they belong, even before the comp starts.
+    l.startTime = T(from); l.inPoint = Math.max(0, T(a)); l.outPoint = Math.min(c.duration, T(b));
+    if (m > 0) vaesAeFade(l, T(a), T(b), "slice", T(m));
+    l.selected = false; app.endUndoGroup(); return "ok|" + bad.join(",");
+  } catch (err) { app.endUndoGroup(); return "I couldn't add the " + name.toLowerCase() + ": " + err.toString(); }
 }
 
 function vaesAeEach(g, fn) { for (var i = 1; i <= g.numProperties; i++) { var p = g.property(i); if (p.propertyType === PropertyType.PROPERTY) fn(p); else vaesAeEach(p, fn); } }

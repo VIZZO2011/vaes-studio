@@ -44,3 +44,14 @@ body[data-at=auto]::before{transform:translate3d(8%,1%,0)}
 #au-msg{text-align:center;overflow-wrap:anywhere}#au-msg:empty{display:none}#tab-auto .note.bad{color:#ffb4a8!important}
 #au-remove{align-self:center}#au-remove[hidden]{display:none!important}
 #au-count{font-size:13px}
+
+/* styles that come with VAES: the preview plays, and the strip under the name picks it */
+.au-pack{position:relative;flex:1 1 100%;aspect-ratio:1/1;max-height:300px;border-radius:22px;overflow:hidden;background:#050607;box-shadow:0 0 0 1px var(--line);transition:box-shadow .3s}
+.au-pack.on{box-shadow:0 0 0 2px var(--peach),0 0 30px -6px rgba(var(--pk),.7)}
+.au-pack video{display:block;width:100%;height:100%;object-fit:cover}
+.au-pick{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px;border:0;background:linear-gradient(transparent 58%,#050607e6);text-align:left;cursor:pointer}
+.au-pick span{min-width:0}.au-pick b{display:block;font-weight:400;font-size:19px;color:#fff}.au-pick small{font-size:12.5px;color:#d9d7db!important}
+.au-pick i{flex:none;padding:8px 16px;border-radius:18px;font-style:normal;font-size:14px;background:var(--chrome);color:#131418}
+.on>.au-pick i{background:#08090ab3;color:var(--peach);box-shadow:inset 0 0 0 1px var(--peach)}
+.au-pick:focus-visible{outline-offset:-4px!important;border-radius:22px}
+#au-styles>.note{flex:1 1 100%;margin:2px 0 0}

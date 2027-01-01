@@ -47,16 +47,49 @@
       }));
     }).then(function (l) { return house = l.filter(Boolean); });
   }
+  // Styles that come with VAES. Each is one file: every preset from a real project, and how that project puts them together.
+  var PACKS = [{ id: "@z4r-shakes", name: "Z4r Shakes", by: "Presets from Z4r's project", file: "/presets/z4r-shakes.json", video: "presets/z4r-shakes.webm" }], packs = {};
+  function packOf(id) { return PACKS.filter(function (p) { return p.id === id; })[0]; }
+  function unpack(p) {
+    if (packs[p.id]) return Promise.resolve(packs[p.id]);
+    return bytes(sys("extension") + p.file).then(function (b) {
+      var K = JSON.parse(new TextDecoder("utf-8").decode(b)), E = K.e = {}, parts = {}, list = [];
+      function add(ids, type, name) { ids.forEach(function (id) {
+        var s = atob(K.fx[id]), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+        var e = E[id] = window.VaesAep.fromPreset(u.buffer, id, name, type); e.defOff = false;
+        if (!parts[type]) list.push(parts[type] = { type: type, list: [], len: 1 }); parts[type].list.push(e);
+      }); }
+      K.moves.forEach(function (m) { add(m.fx, "move", "S_BlurMoCurves"); }); add(K.intro, "move", "S_BlurMoCurves");
+      add(K.hits.map(function (h) { return h.fx; }), "shake", "Shake on each cut"); add(K.hand, "shake", "Handheld shake"); add(K.slices, "flash", "S_TimeSlice");
+      add([K.speed], "speed", "Twixtor"); add([K.blur], "trail", "RSMB Pro"); add(K.look.slice(0, 2), "look", "Magic Bullet Looks"); add([K.look[2]], "look", "S_Sharpen"); add([K.look[3]], "look", "BCC Magic Sharp"); add([K.look[4]], "look", "BCC Pyramid Blur");
+      K.fx = null; list.push({ type: "flash", list: [{ match: "ADBE Opacity", name: "Dips to black", kind: "fade" }], len: 1 });
+      return packs[p.id] = { pack: K, parts: list, effects: list.reduce(function (a, q) { return a.concat(q.list); }, []), file: null };
+    });
+  }
+  function stage(p) {
+    var on = st.on === p.id, w = el("div", "au-pack" + (on ? " on" : "")), v = el("video"), b = el("button", "au-pick"), t = el("span");
+    v.src = p.video; v.muted = v.loop = v.playsInline = true; v.preload = "auto"; v.setAttribute("aria-hidden", "true");
+    v.onloadeddata = function () { if (document.body.classList.contains("calm")) v.currentTime = 2.6; else if (v.offsetParent) v.play().catch(function () {}); };
+    t.appendChild(el("b", "", p.name)); t.appendChild(el("small", "", p.by)); b.appendChild(t); b.appendChild(el("i", "", on ? "In use" : "Use"));
+    b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", "Use the " + p.name + " style");
+    b.onclick = function () { if (st.on === p.id) { if (v.paused) v.play().catch(function () {}); else v.pause(); return; } st.on = p.id; save(); say(""); load(); };
+    w.appendChild(v); w.appendChild(b); return w;
+  }
+  function roll(on) { Array.prototype.forEach.call($("styles").querySelectorAll("video"), function (v) { if (on && !document.body.classList.contains("calm")) v.play().catch(function () {}); else v.pause(); }); }
   function styles() {
-    var box = $("styles"); box.innerHTML = "";
-    if (!st.styles.length) box.appendChild(el("p", "cl-empty", "")).innerHTML = "Add a project file (.aep) and I'll copy its effects. It won't be opened.";
+    var box = $("styles"), had = box.querySelector(".au-pack");
+    if (had) { // keep the video running, only change which one is picked
+      Array.prototype.forEach.call(box.querySelectorAll(".au-pack"), function (w, i) { var on = st.on === PACKS[i].id; w.classList.toggle("on", on); w.querySelector("i").textContent = on ? "In use" : "Use"; w.querySelector("button").setAttribute("aria-pressed", on); });
+      Array.prototype.slice.call(box.children).forEach(function (c) { if (!c.classList.contains("au-pack")) box.removeChild(c); });
+    } else { box.innerHTML = ""; PACKS.forEach(function (p) { box.appendChild(stage(p)); }); }
+    if (!st.styles.length) box.appendChild(el("p", "note", "Or add your own project (.aep) and I'll copy its effects."));
     st.styles.forEach(function (s) {
       var w = el("div", "au-style" + (s.file === st.on ? " on" : "")), b = el("button", "", s.name), x = el("button", "au-x", "✕");
       b.setAttribute("aria-pressed", s.file === st.on); b.onclick = function () { st.on = s.file; save(); load(); };
       x.title = "Delete style"; x.setAttribute("aria-label", "Delete " + s.name);
       x.onclick = function () {
         if (x.textContent === "✕") { x.textContent = "Delete?"; return; }
-        cep.fs.deleteFile(s.file); delete st.off[s.file]; st.styles.splice(st.styles.indexOf(s), 1); if (st.on === s.file) st.on = st.styles.length ? st.styles[0].file : ""; save(); load();
+        cep.fs.deleteFile(s.file); delete st.off[s.file]; st.styles.splice(st.styles.indexOf(s), 1); if (st.on === s.file) st.on = st.styles.length ? st.styles[0].file : PACKS[0].id; save(); load();
       };
       w.appendChild(b); w.appendChild(x); box.appendChild(w);
     });
@@ -65,8 +98,10 @@
     styles(); style = null; $("fx").innerHTML = ""; ready();
     if (!st.on) return;
     var me = st.on, turn = ++wanted; $("fx").appendChild(el("p", "note", "Reading the effects…"));
-    Promise.all([bytes(me), have || jsx("vaesAeHave()").then(function (r) { have = {}; r.split("\n").forEach(function (m) { have[m] = 1; }); return have; }), presets()]).then(function (r) {
+    var P = packOf(me);
+    Promise.all([P ? unpack(P) : bytes(me), have || jsx("vaesAeHave()").then(function (r) { have = {}; r.split("\n").forEach(function (m) { have[m] = 1; }); return have; }), P ? [] : presets()]).then(function (r) {
       if (turn !== wanted) return;
+      if (P) { style = r[0]; effects(); return ready(); }
       style = window.VaesAep.read(r[0]);
       if (!style.parts.length) throw new Error("I couldn't find any clip effects in that project.");
       // Shakes and light come from the project when it has some, so those vaes presets start off.
@@ -256,7 +291,8 @@
     busy = true; $("go").disabled = true; audio.pause(); say(""); bar(3, "Planning…");
     var size = st.size.split("x"), song = st.song && st.song.b ? st.song : null, plan, n = 0, made = [], lost = {}, root = 0, comp = 0;
     try {
-      plan = window.VaesPlan.make({ parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
+      var same = false; if (style.pack) { st.did = st.did || {}; same = !st.did[st.on]; }
+      plan = window.VaesPlan[style.pack ? "recipe" : "make"]({ pack: style.pack, same: same, fades: style.pack && !isOff("flash:Dips to black", {}), parts: style.parts, allow: function (e) { return allow(typeOf(e))(e); }, clips: st.clips, marks: st.marks, song: song, intro: st.intro, loop: st.loop, amount: st.amount, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 });
     } catch (e) { return done("I couldn't plan that edit: " + e.message, true); }
     // A preset file for each effect, timed to its beat.
     function file(x) { var p = tmp + "/" + (n++) + ".ffx", u = window.VaesAep.preset(style.file, x.e, x.squeeze, x.at); if (cep.fs.writeFile(p, b64(u), "Base64").err) throw new Error("I couldn't write to " + tmp); made.push(p); return [p, window.VaesAep.starts(u)]; }
@@ -271,16 +307,20 @@
     }
     cep.fs.makedir(tmp); st.count = (st.count || 0) + 1;
     var send = { name: "VAES edit " + st.count, w: +size[0], h: +size[1], fps: st.fps || 60, len: plan.len, song: song ? { file: song.file, at: plan.start } : null, marks: plan.marks,
-      parts: plan.parts.map(function (s) { return { name: s.name, a: s.a, b: s.b, file: s.file, start: s.start, from: s.from, to: s.to, intro: s.intro, loop: s.loop, seam: s.seam }; }) };
+      parts: plan.parts.map(function (s) { return { name: s.name, a: s.a, b: s.b, file: s.file, start: s.start, from: s.from, to: s.to, intro: s.intro, loop: s.loop, seam: s.seam, fade: s.fade || "" }; }) };
     bar(6, "Cutting to the beat…");
     jsx("vaesAeStart(" + code(send) + ")").then(function (r) {
       var p = r.split("|"); if (p[0] !== "ok") throw new Error(r); comp = +p[1]; root = +p[2]; st.last = root; save();
       var step = Promise.resolve();
-      plan.parts.forEach(function (s, i) { step = step.then(function () { bar(8 + 84 * i / plan.parts.length, "Effects " + (i + 1) + " of " + plan.parts.length); if (s.fx.length) return put(i, s.fx, s.tile, s.name, s.tileAt); }); });
+      plan.parts.forEach(function (s, i) { step = step.then(function () { bar(8 + (plan.over ? 62 : 84) * i / plan.parts.length, "Effects " + (i + 1) + " of " + plan.parts.length); if (s.fx.length) return put(i, s.fx, s.tile, s.name, s.tileAt); }); });
+      (plan.over || []).forEach(function (v, i) { step = step.then(function () {
+        bar(70 + 22 * i / plan.over.length, v.name === "SHAKE" ? "Shaking the cuts…" : v.name === "TIME SLICE" ? "Slicing…" : "Handheld shake…");
+        return jsx("vaesAeOver(" + [comp, code(v.name), v.a, v.b, v.m || 0, v.from, code(v.fx.map(file))].join(",") + ")").then(function (r) { if (r.indexOf("ok|") !== 0) throw new Error(r); r.slice(3).split(",").forEach(function (q) { if (q !== "") lost[v.fx[+q].e.name] = 1; }); });
+      }); });
       return step.then(function () { bar(92, "Motion blur…"); if (!plan.trail.length) return;
         return jsx("vaesAeBlur(" + comp + "," + code(file(plan.trail[0])[0]) + ")").then(function (r) { var q = r.split("|"); if (q[0] !== "ok") throw new Error(r); comp = +q[1]; if (q[2]) lost[plan.trail[0].e.name] = 1; }); }).then(function () { bar(95, "Colour…"); if (plan.look.length) return put(-1, plan.look, 0, "COLOUR (turn off if you don't want it)"); });
     }).then(function () { return jsx("vaesAeEnd(" + comp + ")"); }).then(function () {
-      tidy(); var l = Object.keys(lost);
+      tidy(); var l = Object.keys(lost); if (style.pack) { st.did[st.on] = 1; save(); }
       done("VAES edit " + st.count + " is open: " + plan.parts.length + " parts." + (l.length ? " These didn't load: " + l.join(", ") + "." : "") + " Press Shuffle for a different one.", l.length > 0);
     }).catch(function (e) { tidy(); done(e.message, true); });
   };
@@ -288,9 +328,9 @@
 
   var begun = false;
   document.querySelector('.tab[data-tab="auto"]').addEventListener("click", function () {
-    if (begun) return draw(); begun = true; clips(); opts(); music(); load();
+    roll(true); if (begun) return draw(); begun = true; if (!st.on) st.on = PACKS[0].id; clips(); opts(); music(); load();
   });
-  Array.prototype.forEach.call(document.querySelectorAll(".tab:not([data-tab=auto])"), function (b) { b.addEventListener("click", function () { audio.pause(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll(".tab:not([data-tab=auto])"), function (b) { b.addEventListener("click", function () { audio.pause(); roll(false); }); });
   if (cep) { cep.fs.makedir(dir); var r = cep.fs.readFile(dir + "/auto.json"); if (!r.err) try { var o = JSON.parse(r.data); for (var k in o) st[k] = o[k]; } catch (e) {} st.last = 0; }
   window.vaesAuto = { st: st, show: function () { clips(); opts(); music(); load(); } };
 })();
