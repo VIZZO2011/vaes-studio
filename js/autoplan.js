@@ -86,56 +86,104 @@
     // Motion blur compares whole frames, so it goes on a comp holding the finished edit: anywhere else it fails as soon as an effect changes the picture's size.
     return { trail: trail ? trail.list.slice(0, 1).map(function (e) { return { e: e, squeeze: 1 }; }) : [], start: R.start, len: R.len, marks: R.marks, parts: secs, look: look ? look.list.map(function (e) { return { e: e, squeeze: e.keyed ? R.len / look.len : 1 }; }) : [] };
   }
-  // A style built from one real project (S.pack): its cuts keep their own stacks of moves, in runs that flow into each other,
-  // and every shake peaks exactly on a cut. Shuffling changes the order of the runs, the clips and the shakes, never how they work.
+  // A style built from one real project (o.pack). Every effect keeps the project's own settings; what changes each time is the clips,
+  // where they start, which zoom and slide each cut gets, where it dips to black, and where the special effects land.
   function recipe(o) {
-    var K = o.pack, r = rng(o.seed), p = make({ parts: [], allow: o.allow, clips: o.clips, marks: o.marks, song: o.song, intro: o.intro, loop: o.loop, amount: o.amount, seed: o.seed }), n = p.parts.length, E = K.e, i;
+    var K = o.pack, E = K.e, r = rng(o.seed), calm = o.amount === 0, wild = o.amount === 2, i, over = [];
+    var p = make({ parts: [], allow: o.allow, clips: o.clips, marks: o.marks, song: o.song, intro: o.intro, loop: o.loop, amount: o.amount, seed: o.seed }), P = p.parts, n = P.length;
     function ok(id) { return o.allow(E[id]); }
-    if (o.same) { // the first edit follows the project: your clips in the order you added them
-      var used = {}; p.parts.forEach(function (s, q) { if (s.loop) return; var k = q % o.clips.length, c = o.clips[k], lo = c.a || 0, d = (c.b || c.dur || 0) - lo, len = s.b - s.a, from = lo + (used[k] || 0); if (d > 0 && from + len > lo + d + 0.02) from = d > len ? lo + r() * (d - len) : lo; used[k] = from - lo + len; s.clip = k; s.file = c.file; s.start = lo; s.to = c.b || 0; s.from = from; });
-      if (o.loop && n > 1) { var z = p.parts[n - 1], f = p.parts[0], c0 = o.clips[f.clip], d0 = (c0.b || c0.dur || 0) - (c0.a || 0), need = z.b - z.a; z.clip = f.clip; z.file = f.file; z.start = f.start; z.to = f.to; if (d0 >= need + f.b - f.a) f.from = Math.max(f.from, f.start + need); z.from = Math.max(f.start, f.from - need); }
-    }
-    // Deal the runs of cuts.
-    var order = [], first = p.parts[0].intro ? 1 : 0, runs = [];
-    while (order.length < n) { if (!runs.length) runs = o.same ? K.phrases.slice() : shuffle(K.phrases, r); order = order.concat(runs.shift()); }
-    var calm = o.amount === 0, wild = o.amount === 2;
-    p.parts.forEach(function (s, q) {
-      var len = s.b - s.a, m = K.moves[order[Math.max(0, q - first)]];
-      if (s.loop && m.fade === "out") m = K.moves[7]; // the last beat leads back to the start, so it can't end on black
-      s.fade = s.intro || !o.fades ? "" : m.fade; s.fx = []; s.tile = 0; s.tileAt = 0; s.seam = true;
-      if (ok(K.speed)) s.fx.push({ e: E[K.speed], squeeze: len / E[K.speed].len, at: 0 });
-      (s.intro ? K.intro : m.fx).forEach(function (id) { if (ok(id)) s.fx.push({ e: E[id], squeeze: len / E[id].len, at: 0 }); });
+    function fx(ids, q, at) { return ids.filter(ok).map(function (id) { return { e: E[id], squeeze: q || 1, at: at || 0 }; }); }
+    function deal(list) { var left = [], last = null; return function (good) { if (!left.length) left = shuffle(list, r); var k = 0, j; for (j = 0; j < left.length; j++) if (left[j] !== last && (!good || good(left[j]))) { k = j; break; } return last = left.splice(k, 1)[0]; }; }
+    function len(k) { return P[k].b - P[k].a; }
+    // Clips in a new order every time, each starting somewhere it hasn't been yet.
+    var queue = [], was = -1, seen = {};
+    P.forEach(function (s, q) {
+      if (s.loop) return;
+      if (!queue.length) { queue = shuffle(o.clips.map(function (c, k) { return k; }), r); if (queue.length > 1 && queue[0] === was) queue.push(queue.shift()); }
+      var k = was = queue.shift(), c = o.clips[k], lo = c.a || 0, room = (c.b || c.dur || 0) - lo - len(q), from = lo, far = -1, t, j, d; seen[k] = seen[k] || [];
+      if (room > 0) for (j = 0; j < 6; j++) { t = lo + r() * room; d = seen[k].length ? Math.min.apply(null, seen[k].map(function (x) { return Math.abs(x - t); })) : 1; if (d > far) { far = d; from = t; } }
+      seen[k].push(from); s.clip = k; s.file = c.file; s.start = lo; s.to = c.b || 0; s.from = from;
     });
-    for (i = 1; i < n; i++) if (p.parts[i].fade === "in" && p.parts[i - 1].fade !== "out") p.parts[i].fade = ""; // only ever dip to black in pairs
-    // Shakes: one on each cut, plus the fall of a hit at the start and the rise of one at the end.
-    var over = [], mid = K.hits.slice(1, 9).sort(function (a, b) { return a.amp - b.amp; }), own = K.hits.slice(1, 9), bagged = [], ts = 0;
-    if (calm) own = mid.slice(0, 4); if (wild) own = mid.slice(3);
-    function hit(h, at, before, after) {
+    if (o.loop && n > 1) { // the last beat plays the seconds that lead up to the very first frame
+      var z = P[n - 1], f = P[0], c0 = o.clips[f.clip], d0 = (c0.b || c0.dur || 0) - (c0.a || 0), need = len(n - 1); z.clip = f.clip; z.file = f.file; z.start = f.start; z.to = f.to;
+      if (d0 >= need + len(0)) f.from = Math.max(f.from, f.start + need); z.from = Math.max(f.start, f.from - need);
+    }
+    // Slides go out of one clip and into the next as a matched pair, on about 5 cuts in 7. Dips to black are on about 3 in 7, never two in a row.
+    var zoom = deal(K.zooms), speed = deal(K.speed), seam = deal(K.seams.map(function (x, k) { return k; }).concat(calm ? [-1, -2, -3, -4, -5] : wild ? [] : [-1, -2])), cuts = [null], dip = [false];
+    for (i = 1; i < n; i++) { var k1 = seam(); cuts.push(k1 < 0 ? null : K.seams[k1]); dip.push(!!o.fades && !dip[i - 1] && r() < (calm ? 0.35 : wild ? 0.9 : 0.75)); }
+    var settle = [K.zooms[3], K.zooms[4], K.zooms[7]]; // these finish at normal size, so a loop comes back to rest
+    P.forEach(function (s, q) {
+      var L = len(q), ids = [];
+      s.fx = []; s.tile = 0; s.tileAt = 0; s.seam = true; s.raw = true;
+      var sp = speed(); if (ok(sp)) s.fx = fx([sp], L / E[sp].len);
+      if (ok(K.warp[1])) s.fx = s.fx.concat(fx(K.warp, L / E[K.warp[1]].len));
+      s.fade = s.intro ? "in" : dip[q] ? "in" : q < n - 1 && dip[q + 1] ? "out" : ""; if (s.intro && dip[1]) dip[1] = false;
+      if (q < n - 1 && cuts[q + 1]) ids.push(cuts[q + 1].out); if (cuts[q]) ids.push(cuts[q]["in"]);
+      ids.push(zoom(s.loop ? function (id) { return settle.indexOf(id) >= 0; } : null)); if (s.loop) ids[ids.length - 1] = settle.indexOf(ids[ids.length - 1]) >= 0 ? ids[ids.length - 1] : settle[Math.floor(r() * 3)];
+      s.moves = ids.filter(ok).map(function (id) { return { e: E[id], squeeze: L / E[id].len, at: 0 }; });
+    });
+    if (P[0].intro && n > 1 && P[1].fade === "in") P[1].fade = "";
+    // The special effects: each one lands once in every 8 cuts, on a different clip each time.
+    var can = P.map(function (s, k) { return k; }).filter(function (k) { return !P[k].intro && !P[k].loop; }); if (!can.length) can = [n - 1];
+    var S = calm ? 12 : wild ? 5 : 8, late = [], dark = [], at;
+    function near(a, L) { return Math.min(p.len, a + L); }
+    for (at = 0; at < can.length; at += S) {
+      var here = can.slice(at, at + S); if (at && here.length < 3) break;
+      var spot = shuffle(here, r), kinds = shuffle(["jaws", "ghost", "rays", "glitch", "white"], r);
+      kinds.forEach(function (kind, j) {
+        var k = spot[j % spot.length], L = len(k), a = P[k].a, q, x;
+        if (kind === "ghost" && ok(K.ghost[0]) && ok(K.ghost[1])) over.push({ kind: "ghost", name: "GHOST ZOOM", beat: k, a: a, b: P[k].b, fx: fx(K.ghost, L / E[K.ghost[1]].len) });
+        // These three build up, peak right on a cut and die down again, like in the project. They stretch with the beats on both sides.
+        var c = k > 0 ? k : Math.min(1, n - 1), t0 = P[c].a, G = c ? (len(c - 1) + len(c)) / 2 : L;
+        function peak(name, ids, gap, up, end, more) { q = G / gap; var v = { name: name, a: Math.max(0, t0 - up * q), b: Math.min(p.len, t0 + (end - up) * q), from: t0 - up * q, top: t0, fx: fx(ids, q) }; if (more) more(v); over.push(v); }
+        if (kind === "jaws" && ok(K.jaws[1]) && ok(K.jaws[2])) peak("JAWS TEXTURE", K.jaws, 0.5417, 0.75, 1.533, function (v) { v.how = "solid"; v.must = v.fx.map(function (y, t) { return t; }).filter(function (t) { return v.fx[t].e === E[K.jaws[1]] || v.fx[t].e === E[K.jaws[2]]; }); });
+        if (kind === "rays" && ok(K.rays[0])) peak("EDGE RAYS", K.rays, 0.5333, 0.4833, 1.1167);
+        if (kind === "glitch" && ok(K.glitch)) peak("GLITCH", [K.glitch], 0.55, 0.3333, 0.6667);
+        if (kind === "white" && o.white) { x = spot.filter(function (t) { return t > 0; }); if (x.length) late.push({ kind: "white", name: "WHITE FLASH", a: P[x[j % x.length]].a, fx: [] }); }
+      });
+      // Black flickers: a burst of four at the start of some clips, and single ones in between.
+      var burst = shuffle(here, r).slice(0, calm ? 1 : wild ? 3 : 2), j;
+      burst.forEach(function (k) { for (j = 0; j < 4; j++) if (1 / 60 + j / 15 < len(k)) dark.push(P[k].a + 1 / 60 + j / 15); });
+      for (j = Math.round((calm ? 2 : wild ? 8 : 5) * here.length / S); j > 0; j--) { var h = here[Math.floor(r() * here.length)]; if (burst.indexOf(h) < 0) dark.push(P[h].a + r() * len(h)); }
+    }
+    over.sort(function (a, b) { var o1 = ["GHOST ZOOM", "JAWS TEXTURE", "EDGE RAYS", "GLITCH"]; return o1.indexOf(a.name) - o1.indexOf(b.name); });
+    P.forEach(function (s) { if (s.moves.length) over.push({ name: "MOVES", a: s.a, b: s.b, from: s.a, fx: s.moves }); });
+    // The project plays its edit twice, and the second time it's shaky, flickering and half colour. Here that's every other run of about 8 cuts.
+    var runs = Math.max(2, Math.round(n / 8)), edge = [0], odd = r() < 0.65 ? 1 : 0, half = [];
+    for (i = 1; i < runs; i++) { var e1 = Math.round(i * n / runs) + (n >= 6 ? Math.floor(r() * 3) - 1 : 0); if (e1 > edge[edge.length - 1] && e1 < n) edge.push(e1); }
+    edge.forEach(function (k, t) { if (t % 2 === odd) half.push({ cut: k, a: P[k].a, b: t + 1 < edge.length ? P[edge[t + 1]].a : p.len }); });
+    // Shakes peak exactly on the cuts. Their length follows the beats the same way it does in the project.
+    function hit(h, t, before, after, part) {
       if (!ok(h.fx)) return;
-      var q = Math.min(1.3, before ? 0.84 * before / h.rise : 9, after ? 0.94 * after / h.fall : 9); q = Math.max(0.12, q);
-      over.push({ name: "SHAKE", a: Math.max(0, at - h.rise * q), b: Math.min(p.len, at + h.fall * q), from: at - h.rise * q, fx: [{ e: E[h.fx], squeeze: q, at: 0 }] });
+      var q = Math.max(0.12, Math.min(1.3, before && h.before && part !== "fall" ? before / h.before : 9, after && h.after && part !== "rise" ? after / h.after : 9)), from = t - h.rise * q;
+      over.push({ name: "SHAKE", a: part === "fall" ? t : Math.max(0, from), b: part === "rise" ? t : Math.min(p.len, t + h.fall * q), from: from, peak: t, fx: (h.fx === "h7" && ok("h7t") ? fx(["h7t"]) : []).concat(fx([h.fx], q)) });
     }
-    hit(K.hits[0], 0, 0, p.parts[0].b);
+    var order = K.hits.slice(), loud = K.hits.slice().sort(function (a, b) { return a[0].amp - b[0].amp; }), next = deal(calm ? loud.slice(0, 4) : wild ? loud.slice(2) : order), cut = {};
+    half.forEach(function (h) { if (h.cut) cut[h.cut] = 1; });
+    hit(K.start, 0, 0, len(0), "fall");
     for (i = 1; i < n; i++) {
-      if (!bagged.length) bagged = o.same ? own.slice() : shuffle(own, r);
-      var h = first && i === 1 ? K.hits[0] : bagged.shift();
-      if (calm && i % 2 === 0) continue;
-      hit(h, p.parts[i].a, p.parts[i].a - p.parts[i - 1].a, p.parts[i].b - p.parts[i].a);
+      var B = len(i - 1), A = len(i);
+      if (cut[i]) { hit(K.end, P[i].a, B, 0, "rise"); hit(K.start, P[i].a, 0, A, "fall"); continue; }
+      var g = next(); if (calm && i % 2 === 0) continue;
+      if (g.length > 1) { hit(g[0], P[i].a, B, 0, "rise"); hit(g[1], P[i].a, 0, A, "fall"); } else hit(g[0], P[i].a, B, A);
     }
-    if (o.loop && n > 1) hit(K.hits[9], p.len, p.parts[n - 1].b - p.parts[n - 1].a, 0);
-    // Slices cross the dips to black, like the project: not every one, unless it's Wild.
-    var skip = 0;
-    for (i = 1; i < n; i++) {
-      var dip = p.parts[i].fade === "in"; if (!dip && !(wild && r() < 0.25)) continue;
-      var run = order[i - first] === 1; // the project leaves the first pair clean
-      if (!wild && (calm ? r() > 0.3 : o.same ? run : run ? r() > 0.35 : r() > 0.8 && skip++ < 1)) continue;
-      var id = K.slices[(1 + ts++) % 2]; if (!ok(id)) continue;
-      var la = (p.parts[i].a - p.parts[i - 1].a) * 0.68, lb = (p.parts[i].b - p.parts[i].a) * 0.68;
-      over.push({ name: "TIME SLICE", a: p.parts[i].a - Math.min(la, 0.6), m: p.parts[i].a, b: p.parts[i].a + Math.min(lb, 0.6), from: p.parts[i].a - Math.min(la, 0.6), fx: [{ e: E[id], squeeze: 1, at: 0 }] });
+    if (o.loop && n > 1) hit(K.end, p.len, len(n - 1), 0, "rise");
+    // Slices cross the dips to black, two out of three times.
+    var slice = deal(K.slices), slit = [], dips = [];
+    for (i = 1; i < n; i++) { if (P[i].fade === "in") dips.push(i); if (P[i].fade === "in" ? r() < (calm ? 0.35 : wild ? 0.9 : 0.67) : wild && r() < 0.2) slit.push(i); }
+    if (dips.length < 2) for (i = 1; i < n; i++) if (dips.indexOf(i) < 0) dips.push(i);
+    shuffle(dips, r).forEach(function (t) { if (slit.length < 2 && slit.indexOf(t) < 0) slit.push(t); }); // enough for both directions to show up
+    slit.sort(function (a, b) { return a - b; });
+    for (var w = 0; w < slit.length; w++) {
+      i = slit[w]; var id = slice(); if (!ok(id)) continue;
+      var la = Math.min(0.6, len(i - 1) * 0.8), lb = Math.min(0.6, len(i) * 0.8);
+      over.push({ name: "TIME SLICE", a: P[i].a - la, m: P[i].a, b: P[i].a + lb, from: P[i].a - la, fx: fx([id]) });
     }
-    var hand = (calm ? K.hand.slice(0, 1) : K.hand).filter(ok).map(function (id) { return { e: E[id], squeeze: 1, at: 0 }; });
-    if (hand.length) over.push({ name: "HANDHELD SHAKE", a: 0, b: p.len, from: 0, fx: hand });
-    p.over = over; p.trail = ok(K.blur) ? [{ e: E[K.blur], squeeze: 1, at: 0 }] : []; p.look = K.look.filter(ok).map(function (id) { return { e: E[id], squeeze: 1, at: 0 }; });
+    half.forEach(function (h) { var x = fx(calm ? K.hand.slice(0, 1) : K.hand); if (x.length) over.push({ name: "HANDHELD SHAKE", a: h.a, b: h.b, from: h.a, fx: x }); });
+    var look = fx(K.look); if (look.length) over.push({ name: "COLOUR (turn off if you don't want it)", a: 0, b: p.len, from: 0, fx: look });
+    if (o.dark && dark.length) over.push({ kind: "dark", name: "BLACK FLICKERS", a: 0, times: dark.sort(function (a, b) { return a - b; }), fx: [] });
+    p.over = over.concat(late); p.trail = []; p.look = [];
+    p.top = { half: half, fx: fx(K.half), box: ok(K.box[0]) ? fx(K.box) : [], blur: fx([K.blur]) };
     return p;
   }
   out.VaesPlan = { make: make, range: range, recipe: recipe };

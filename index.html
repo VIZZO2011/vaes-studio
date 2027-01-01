@@ -69,6 +69,12 @@
       <div class="orb"><div class="hole"><canvas id="hm-hole" width="340" height="212" aria-hidden="true"></canvas><b id="hm-time">0h 00m</b></div><div class="orb-foot"><small>in After Effects today</small><span id="hm-total"></span></div></div>
       <div class="days"><h3 id="hm-streak"></h3><div id="hm-week"></div></div>
       <div id="hm-stats"></div>
+      <div id="hm-space" hidden>
+        <div class="sp-top"><h3 id="sp-free"></h3><small id="sp-of"></small></div>
+        <div id="sp-bar" role="img"><i id="sp-used"></i><i id="sp-cache"></i></div>
+        <div class="sp-row"><span id="sp-text"></span><button class="mini" id="sp-keep" type="button" hidden>Keep it</button><button class="mini" id="sp-clear" type="button">Clear it</button></div>
+        <p class="note" id="sp-note"></p><p class="note" id="sp-other" hidden></p>
+      </div>
       <button class="forge-button" id="hm-go" type="button"><span>Track a face</span></button>
       <p class="note" id="hm-msg" role="status"></p>
     </section>
@@ -358,6 +364,7 @@
 <script src="js/ping.js"></script>
 <script src="js/panel.js"></script>
 <script src="js/saver.js"></script>
+<script src="js/space.js"></script>
 <script src="js/updater.js"></script>
 <script src="js/home.js"></script>
 <script src="js/hole.js"></script>
