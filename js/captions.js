@@ -1,4 +1,4 @@
-// Captions tab: listen to a clip, then add text that fades in and out.
+// Captions tab: listen to a clip, then caption it in The Classic style.
 (function () {
   var $ = function (id) { return document.getElementById("cap-" + id); };
   if (!$("go")) return;
@@ -17,7 +17,6 @@
       $("go").disabled = !ok;
     });
   }
-  function picked(name) { return document.querySelector("#tab-captions input[name=" + name + "]:checked").value; }
   function jsx(call, done) {
     host.evalScript("$.evalFile(" + JSON.stringify(sys("extension") + "/jsx/captions.jsx") + "); " + call, function (r) {
       done(/^EvalScript error/.test(r) ? "After Effects couldn't run that. Close any open dialog and try again." : r);
@@ -29,18 +28,15 @@
     ["314", "313", "312", "311", "310"].forEach(function (v) { list.push(local + "Python" + v + "/pythonw.exe"); });
     return list.concat(local + "Launcher/pyw.exe", "C:/Windows/pyw.exe").filter(function (p) { return !cep.fs.stat(p).err; });
   }
-  function group(words, per) {
+  // Short phrases: break at pauses, at the end of a sentence, at commas, or after 6 words.
+  function group(words) {
     var out = [], cur = [];
     words.forEach(function (w, i) {
       cur.push(w);
       var next = words[i + 1];
-      if (cur.length >= per || !next || next.start - w.end > 0.6 || /[.!?]["')]?$/.test(w.word)) {
+      if (cur.length >= 6 || !next || next.start - w.end > 0.5 || /[.!?]["')]?$/.test(w.word) || (cur.length >= 3 && /[,;:]$/.test(w.word))) {
         out.push({ text: cur.map(function (x) { return x.word; }).join(" "), start: cur[0].start, end: w.end }); cur = [];
       }
-    });
-    out.forEach(function (c, i) { // keep very quick captions up long enough to read, without overlapping the next
-      var limit = out[i + 1] ? out[i + 1].start : Infinity;
-      c.end = Math.max(c.end, Math.min(limit, Math.max(c.start + 0.5, c.end + 0.15)));
     });
     return out;
   }
@@ -48,13 +44,20 @@
     var heard = words.map(function (w) { return { word: w.word, start: Math.max(src.from, src.start + w.start * src.rate), end: Math.min(src.to, src.start + w.end * src.rate) }; })
       .filter(function (w) { return w.end > w.start; });
     if (!heard.length) return end("I couldn't hear any words in that clip.", true);
-    var caps = group(heard, +picked("cap-words"));
-    caps.forEach(function (c) { c.end = Math.min(c.end, src.to); if ($("caps").checked) c.text = c.text.toUpperCase(); });
-    var data = JSON.stringify({ comp: src.comp, index: src.index, layerId: src.layerId, name: src.name, style: picked("cap-style"), captions: caps })
+    var caps = group(heard);
+    // Hold each caption into the gap after it, so the outro plays after the words are said.
+    caps.forEach(function (c, i) { c.end = Math.max(c.end, Math.min(c.end + 0.9, caps[i + 1] ? caps[i + 1].start : Infinity, src.to)); });
+    var data = JSON.stringify({ comp: src.comp, root: sys("extension"), index: src.index, layerId: src.layerId, name: src.name, captions: caps })
       .replace(/[\u007f-\uffff]/g, function (ch) { return "\\u" + ("000" + ch.charCodeAt(0).toString(16)).slice(-4); });
-    jsx("vaesAddCaptions(" + data + ")", function (r) {
-      if (r.indexOf("ok:") === 0) end("Added " + r.slice(3) + " captions to your clip. To fix a word, double-click its text layer."); else end(r, true);
-    });
+    bar(100); say("Building " + caps.length + " captions. After Effects may freeze for a moment.");
+    setTimeout(function () {
+      jsx("vaesAddCaptions(" + data + ")", function (r) {
+        if (r.indexOf("ok:") !== 0) return end(r, true);
+        var p = r.slice(3).split("|");
+        if (p[1]) return end("Added " + p[0] + " captions, but without the last step: it needs " + p[1] + ", which I can't find in After Effects.", true);
+        end("Added " + p[0] + " captions to your clip.");
+      });
+    }, 80);
   }
   function listen(src) {
     var dir = sys("userData") + "/VAES", out = dir + "/captions.json", py = pythons()[0];
@@ -86,16 +89,17 @@
   $("remove").onclick = function () { if (host) jsx("vaesRemoveCaptions()", function (r) { say(r.replace(/^ok:/, ""), r.indexOf("ok:") !== 0); }); };
   document.querySelector('.tab[data-tab="captions"]').addEventListener("click", function () { if (host) jsx("1", function () { setTimeout(look, 50); }); });
   setInterval(look, 1000); // only asks After Effects while this tab is showing
-  // Live sample of the chosen look.
-  var text = "this is how your captions will look on your edit".split(" "), at = 0;
+  // Live sample of The Classic: words appear, letters leave left to right, spacing slowly opens.
+  var lines = ["this is the classic", "every word you say", "right on your clip"], at = 0;
   function sample() {
-    var n = +picked("cap-words"), s = $("sample"), line = text.slice(at, at + n).join(" ");
-    if (at >= text.length) { at = 0; line = text.slice(0, n).join(" "); }
-    at += n; s.textContent = $("caps").checked ? line.toUpperCase() : line; s.className = picked("cap-style");
-    s.style.animation = "none"; s.offsetWidth; s.style.animation = "";
+    var box = $("sample"), count = 0; box.innerHTML = "";
+    lines[at++ % lines.length].split(" ").forEach(function (word, w) {
+      var s = document.createElement("span"); s.style.animationDelay = w * 0.16 + "s";
+      word.split("").forEach(function (ch) { var i = document.createElement("i"); i.textContent = ch; i.style.animationDelay = 1.5 + count++ * 0.06 + "s"; s.appendChild(i); });
+      box.appendChild(s);
+    });
+    box.style.animation = "none"; box.offsetWidth; box.style.animation = "";
   }
-  $("sample").addEventListener("animationend", sample);
-  $("caps").onchange = sample;
-  document.querySelectorAll("#tab-captions input[type=radio]").forEach(function (x) { x.onchange = function () { at = 0; sample(); }; });
+  $("sample").addEventListener("animationend", function (e) { if (e.target === this) sample(); });
   sample();
 })();

@@ -240,21 +240,15 @@ body{background-image:radial-gradient(1px 1px at 20% 30%,#fff9,transparent),radi
 .tabs .tab{font-size:13px!important;padding:8px 2px}
 #tab-captions.active{display:flex;flex-direction:column;gap:14px}
 #tab-captions>*{flex-shrink:0;margin:0}
-#tab-captions fieldset{border:0;padding:0;min-width:0}
-#tab-captions legend{padding:0;margin-bottom:7px;font-size:13px;color:#b8bac4}
 .cap-stage{height:170px;border-radius:26px;display:flex;align-items:flex-end;justify-content:center;padding:0 14px 30px;overflow:hidden;border:1px solid #ffffff30;box-shadow:inset 1px 1px 1px #ffffffb0,inset -1px -1px 1px #ffffff55;
 background:radial-gradient(circle at 72% 30%,#e9ebf0 0 9%,transparent 9.500%),linear-gradient(165deg,transparent 52%,#3a3e49 52.400%),linear-gradient(195deg,transparent 46%,#5b606d 46.400%),linear-gradient(#8b90a0,#b9bdc8)}
-#cap-sample{font-size:25px;line-height:1.15;text-align:center;color:#fff;opacity:0;white-space:nowrap;animation:cap-fade 1.5s linear}
-#cap-sample.outline,#cap-sample.yellow{paint-order:stroke fill;-webkit-text-stroke:5px #000}
-#cap-sample.yellow{color:#ffd61a}
-#cap-sample.glow{text-shadow:0 0 8px #fff,0 0 18px #fff}
-@keyframes cap-fade{0%,100%{opacity:0}14%,86%{opacity:1}}
-.cap-pills{display:flex;flex-wrap:wrap;gap:7px}
-.cap-pills label{position:relative}
-.cap-pills input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.cap-pills span{display:block;min-width:38px;padding:8px 13px;text-align:center;border-radius:20px;border:1px solid #ffffff30;background:#ffffff0d;color:#b8bac4;font-size:13px}
-.cap-pills input:checked+span{background:#2f7df6;border-color:#6ea6ff;color:#fff}
-.cap-pills input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+#cap-sample,#cap-sample *{font-family:"Segoe UI",Arial,sans-serif!important;font-weight:600!important;font-style:normal}
+#cap-sample{font-size:22px;color:#fff;white-space:nowrap;animation:cap-classic 3.6s linear}
+#cap-sample span{display:inline-block;margin:0 .14em;opacity:0;animation:cap-in .3s ease-out forwards}
+#cap-sample i{display:inline-block;animation:cap-out .5s linear forwards}
+@keyframes cap-classic{0%{letter-spacing:0;transform:translateY(-2px) scale(.98)}28%{transform:none}100%{letter-spacing:.06em;transform:none}}
+@keyframes cap-in{to{opacity:1}}@keyframes cap-out{to{opacity:0}}
+#cap-name{font-size:22px;text-align:center;color:#fff}
 #cap-go{display:flex;align-items:center;justify-content:center;min-height:46px;font-size:16px;border-radius:23px;color:#fff!important;opacity:1;background:linear-gradient(90deg,#2f7df6 var(--done,0%),transparent 0),#2f7df6!important;box-shadow:inset 0 1px #ffffff66,0 4px 16px #2f7df655!important}
 #cap-go:disabled{background:linear-gradient(90deg,#2f7df6 var(--done,0%),transparent 0),#1d3a69!important}
 #cap-msg{font-size:13px;text-align:center;overflow-wrap:anywhere}#cap-msg.bad{color:#ffb4a8}
@@ -262,4 +256,4 @@ background:radial-gradient(circle at 72% 30%,#e9ebf0 0 9%,transparent 9.500%),li
 #cap-pick{display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:20px;border:1px dashed #ffffff55;color:#b8bac4;font-size:14px;overflow-wrap:anywhere}
 #cap-pick::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;border:2px solid #ffffff66}
 #cap-pick.ok{border:1px solid #2f7df6;color:#fff;background:#2f7df622}#cap-pick.ok::before{background:#2f7df6;border-color:#2f7df6;box-shadow:0 0 8px #2f7df6}
-#tab-captions.active{gap:11px}.cap-stage{height:135px;padding-bottom:22px}
+#tab-captions.active{gap:11px}.cap-stage{height:190px;padding-bottom:34px}
