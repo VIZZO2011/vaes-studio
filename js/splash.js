@@ -84,11 +84,12 @@
       var lap = Math.ceil((was - END) / PI2) * PI2 + END; // the light always finishes at the star, top right
       if (all && shown > 1.35 && t > 1.35 && was < lap && ang >= lap) { ang = lap; flash = 0; word.textContent = "Ready"; word.classList.add("on"); }
     } else { flash += dt; if (flash > 0.8 && leave < 0) { leave = 0; box.classList.add("out"); document.body.classList.remove("splashing"); } if (leave >= 0) { leave += dt; if (leave > 0.6) return gone(); } }
-    draw();
+    try { draw(); } catch (e) { if (!log.error) log.error = String(e).slice(0, 120); } // one bad frame must never stop the show
   }
   function quit() { if (over || leave >= 0) return; leave = 0; box.classList.add("out", "quick"); document.body.classList.remove("splashing"); setTimeout(gone, 260); }
   box.onclick = quit; document.addEventListener("keydown", function () { if (!over) quit(); });
-  window.addEventListener("load", function () { ready.page = true; setTimeout(function () { ready.hole = true; }, 60); });
+  function loaded() { if (ready.page) return; ready.page = true; setTimeout(function () { ready.hole = true; }, 60); }
+  window.addEventListener("load", loaded); setTimeout(loaded, 2500); // a slow picture or video doesn't hold it up
   window.addEventListener("resize", function () { if (!over) size(); });
   // Ask After Effects something tiny until it has answered fast four times in a row: then it's open and on screen.
   var good = 0;
@@ -101,10 +102,19 @@
     if (ready.host || over) return; var sent = Date.now();
     host.evalScript("1", function () { if (!log.answer) note("answer"); good = Date.now() - sent < 160 ? good + 1 : 0; if (good >= 4) return open(); setTimeout(ask, 180); });
   }
-  if (host && !test) { ask(); setTimeout(open, 60000); setTimeout(function () { if (!over && flash < 0) word.textContent = "Loading... click to skip"; }, 8000); } else if (host) ready.host = true;
+  if (host && !test) { ask(); setTimeout(open, 60000); setTimeout(function () { if (!over && flash < 0 && !ready.host) word.textContent = "Loading... click to skip"; }, 8000); } else if (host) ready.host = true;
   size(); window.vaesSplash = { step: step, ready: ready };
   if (calm) { box.classList.add("calm"); flash = 1; bar = 1; word.textContent = ""; logo.onload = draw; draw(); if (ready.host) setTimeout(quit, 900); return; }
   if (test) return;
-  var last = 0;
-  (function loop(now) { if (over) return; if (last) step(Math.min(0.045, Math.max(0, (now - last) / 1000))); last = now; requestAnimationFrame(loop); })(0);
+  // After Effects can load the panel before it has given it any size: nothing plays until there is something to play in.
+  // If it stops handing out frames, a plain timer carries on, and a few seconds after After Effects is ready the panel opens whatever happens.
+  var last = 0, seen = 0;
+  function tick(now) {
+    if (over) return; if (box.clientWidth !== W || box.clientHeight !== H) size();
+    if (W < 40 || H < 40) { last = 0; return; }
+    var d = last ? Math.max(0, now - last) : 0; last = now; if (ready.host) seen += Math.min(d, 250);
+    if (seen > 9000) return quit(); if (d) step(Math.min(0.045, d / 1000));
+  }
+  var frame = performance.now(); (function loop() { if (over) return; frame = performance.now(); tick(frame); requestAnimationFrame(loop); })();
+  var spare = setInterval(function () { if (over) return clearInterval(spare); if (!document.hidden && performance.now() - frame > 300) tick(performance.now()); }, 33);
 })();
