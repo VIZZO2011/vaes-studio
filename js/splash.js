@@ -84,6 +84,7 @@
       var lap = Math.ceil((was - END) / PI2) * PI2 + END; // the light always finishes at the star, top right
       if (all && shown > 1.35 && t > 1.35 && was < lap && ang >= lap) { ang = lap; flash = 0; word.textContent = "Ready"; word.classList.add("on"); }
     } else { flash += dt; if (flash > 0.8 && leave < 0) { leave = 0; box.classList.add("out"); document.body.classList.remove("splashing"); } if (leave >= 0) { leave += dt; if (leave > 0.6) return gone(); } }
+    if (leave > 0.22 && document.body.classList.contains("bh")) return; // the logo has faded: only the hole is left to fly through
     try { draw(); } catch (e) { if (!log.error) log.error = String(e).slice(0, 120); } // one bad frame must never stop the show
   }
   function quit() { if (over || leave >= 0) return; leave = 0; box.classList.add("out", "quick"); document.body.classList.remove("splashing"); setTimeout(gone, 260); }

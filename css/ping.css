@@ -31,10 +31,11 @@
 #newver.in{clip-path:circle(150vmax at var(--x,80%) var(--y,36px));visibility:visible;transition:clip-path .8s cubic-bezier(.25,.6,.3,1)}
 .nv-in{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(100%,400px);margin:0 auto;padding:26px 24px 22px;text-align:center}
 .nv-star{position:relative;flex:none;width:clamp(92px,21vh,150px);height:clamp(92px,21vh,150px);margin:6px 0 10px;display:grid;place-items:center}
-.nv-star svg{position:relative;width:100%;height:100%;filter:drop-shadow(0 0 16px rgba(var(--pk),.70)) drop-shadow(0 0 46px rgba(var(--rs),.45))}
+/* the glow is one soft picture that fades in and out, not a blur that has to be worked out again every frame */
+.nv-star svg{position:relative;width:100%;height:100%}.nv-star::before{content:"";position:absolute;inset:-62%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--pk),.62),rgba(var(--rs),.3) 42%,rgba(var(--rs),.09) 72%,transparent);opacity:.72;will-change:opacity,transform}.in .nv-star::before{animation:nv-glow 3.4s ease-in-out 1.3s infinite alternate}
 .nv-star .nv-rings{position:absolute;inset:0;overflow:visible;filter:none}.nv-rings circle{fill:none;stroke:var(--peach);stroke-width:1.6;vector-effect:non-scaling-stroke;transform-origin:50px 50px;opacity:0}
-.in .nv-star svg:last-child{animation:nv-star 1s cubic-bezier(.2,1.45,.35,1) .22s backwards,nv-glow 3.4s ease-in-out 1.3s infinite alternate}
-@keyframes nv-star{0%{transform:scale(0) rotate(-180deg)}}@keyframes nv-glow{to{filter:drop-shadow(0 0 24px #ffd0ac) drop-shadow(0 0 74px rgba(var(--rs),.60))}}
+.in .nv-star svg:last-child{animation:nv-star 1s cubic-bezier(.2,1.45,.35,1) .22s backwards}
+@keyframes nv-star{0%{transform:scale(0) rotate(-180deg)}}@keyframes nv-glow{to{opacity:1}}
 .in .nv-rings circle{animation:nv-ring 4s cubic-bezier(.1,.55,.45,1) .7s infinite}.in .nv-rings circle:nth-child(2){animation-delay:1.7s}.in .nv-rings circle:nth-child(3){animation-delay:2.7s}.in .nv-rings circle:nth-child(4){animation-delay:3.7s}
 @keyframes nv-ring{0%{transform:scale(.4);opacity:0}8%{opacity:.95;stroke:#fff}35%{stroke:var(--peach)}60%{stroke:var(--rose)}100%{transform:scale(7.5);opacity:0;stroke:var(--dusk)}}
 .nv-in>p{margin:0;font-size:16px;color:var(--peach)}
@@ -42,15 +43,20 @@
 #newver-notes{align-self:stretch;margin:0 0 20px;padding:0;list-style:none;text-align:left}#newver-notes:empty{display:none}
 #newver-notes li{position:relative;padding:11px 4px 11px 32px;font-size:15px;line-height:1.4}#newver-notes li+li{border-top:1px solid #ffffff1c}
 #newver-notes li::before{content:"";position:absolute;left:6px;top:14px;width:13px;height:13px;background:var(--peach);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
-.nv-do{align-self:stretch;display:grid;gap:8px;justify-items:center}.nv-do .forge-button{width:100%}
+.nv-do{align-self:stretch;display:grid;gap:8px;justify-items:center;position:sticky;bottom:0;z-index:2;margin:auto -24px -22px;padding:26px 24px 16px;background:linear-gradient(transparent,var(--nvb,#08080a) 24px)}.mimi{--nvb:#ffe1e7}.nv-do .forge-button{width:100%}
 #newver-later{min-height:36px;padding:4px 20px;border:0;background:none;color:var(--ink);font-size:15px;cursor:pointer}#newver-later:hover{color:var(--peach)}.nv-do small{font-size:12px}
 .in .nv-in>p,.in .nv-in h2,.in #newver-notes li,.in .nv-do{animation:nv-up .6s cubic-bezier(.2,.8,.25,1) .42s backwards}.in .nv-in h2{animation-delay:.5s}.in #newver-notes li{animation-delay:calc(.64s + var(--i)*.09s)}.in .nv-do{animation-delay:.95s}
 @keyframes nv-up{0%{opacity:0;transform:translateY(22px)}}
 /* pressing Reopen: the star flares and fills the screen */
-#newver.go .nv-star svg:last-child{transition:transform .45s cubic-bezier(.7,0,1,.6);transform:scale(16);animation:none}#newver.go .nv-in>:not(.nv-star){opacity:0;transition:opacity .2s;animation:none}#newver.go{overflow:hidden}
+#newver.go .nv-star::before{opacity:0;animation:none}#newver.go .nv-star svg:last-child{transition:transform .45s cubic-bezier(.7,0,1,.6);transform:scale(16);animation:none}#newver.go .nv-in>:not(.nv-star){opacity:0;transition:opacity .2s;animation:none}#newver.go{overflow:hidden}
 .calm #newver{transition:none}.calm #newver *{animation:none!important;transition:none!important}.calm .nv-rings{display:none}
 @media (max-height:520px){#newver-notes li{padding-top:7px;padding-bottom:7px;font-size:14px}#newver-notes li::before{top:10px}.nv-in h2{font-size:46px;margin-bottom:6px}.nv-star{width:72px;height:72px}#newver-notes{margin-bottom:12px}}
+
+/* while a full screen is up, nothing behind it is drawn */
+body.covered *:not(#newver):not(#newver *),body.covered::before,body.covered .ambient{animation-play-state:paused!important}
+body.covered.hid #app,body.covered.hid #bh-sky,body.covered.hid .ambient,body.covered.hid::before{visibility:hidden!important}body.covered.hid #app *{visibility:hidden!important}
 
 /* save your project? */
 #ping-other[hidden]{display:none}#ping-other{min-height:36px;padding:0 16px;border:0;border-radius:18px;background:none;color:var(--ink);font-size:14px;cursor:pointer}#ping-other:hover{color:var(--peach)}
 #ping.save.in::before{animation:ping-run 3.2s linear infinite}#ping.save.in .ping-star i{animation-iteration-count:infinite}
+@media (max-height:520px){.nv-do{position:static}}

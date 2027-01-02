@@ -82,7 +82,7 @@
   setTimeout(function () {
     if (cv.offsetParent) { trace(); draw(0); }
     (function loop(t) {
-      if (t && cv.offsetParent && t - last > 40 && !/\b(calm|rest)\b/.test(document.body.className)) { last = t; if (!hits) trace(); draw(t); }
+      if (t && cv.offsetParent && t - last > 40 && !/\b(calm|rest|covered)\b/.test(document.body.className)) { last = t; if (!hits) trace(); draw(t); }
       requestAnimationFrame(loop);
     })(0);
   }, 30);

@@ -32,7 +32,7 @@
   }
   window.vaesMesh = draw; // for previews
   (function loop(t) {
-    if (cv.offsetParent && !document.body.classList.contains("rest") && (t || 0) - last > 32) { last = t || 0; draw(document.body.classList.contains("calm") ? 900 : t || 0); }
+    if (cv.offsetParent && !/\b(rest|covered)\b/.test(document.body.className) && (t || 0) - last > 32) { last = t || 0; draw(document.body.classList.contains("calm") ? 900 : t || 0); }
     requestAnimationFrame(loop);
   })(0);
 })();

@@ -32,15 +32,22 @@
 
   // A new version takes over the whole panel: it opens out of the version number and folds back into it on "Later".
   var full = document.getElementById("newver"), big = function (id) { return document.getElementById("newver-" + id); }, back = null;
+  // Everything behind stops while the screen is up, and isn't drawn at all once it's hidden.
+  var hid = 0, held = [];
+  function cover(on) {
+    var b = document.body; clearTimeout(hid); b.classList.toggle("covered", on); b.classList.remove("hid");
+    if (on) { held = Array.prototype.filter.call(document.querySelectorAll("video"), function (v) { return v.muted && !v.paused; }); held.forEach(function (v) { v.pause(); }); hid = setTimeout(function () { b.classList.add("hid"); }, 900); }
+    else { held.forEach(function (v) { if (v.offsetParent) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } }); held = []; }
+  }
   function opened() { return full.classList.contains("in"); }
   function announce(v, notes) {
     if (document.body.classList.contains("splashing")) { clearTimeout(waiting); waiting = setTimeout(function () { announce(v, notes); }, 400); return; }
     hide(); var r = chip.getBoundingClientRect(), list = big("notes"); full.style.setProperty("--x", r.left + r.width / 2 + "px"); full.style.setProperty("--y", r.top + r.height / 2 + "px");
     big("v").textContent = v; list.innerHTML = ""; (notes || []).filter(function (n) { return typeof n === "string"; }).slice(0, 8).forEach(function (n, i) { var li = document.createElement("li"); li.textContent = n; li.style.setProperty("--i", i); list.appendChild(li); });
-    back = document.activeElement; full.classList.remove("go"); full.classList.add("in"); full.setAttribute("aria-hidden", "false"); full.focus({ preventScroll: true }); chime();
+    back = document.activeElement; full.classList.remove("go"); cover(true); full.classList.add("in"); full.setAttribute("aria-hidden", "false"); full.focus({ preventScroll: true }); chime();
   }
-  function later() { if (!opened()) return; full.classList.remove("in"); full.setAttribute("aria-hidden", "true"); if (back && back.focus) back.focus(); }
-  big("later").onclick = later; big("go").onclick = function () { chip.classList.remove("new"); full.classList.add("go"); setTimeout(reload, document.body.classList.contains("calm") ? 0 : 420); };
+  function later() { if (!opened()) return; cover(false); full.classList.remove("in"); full.setAttribute("aria-hidden", "true"); if (back && back.focus) back.focus(); }
+  big("later").onclick = later; big("go").onclick = function () { chip.classList.remove("new"); full.classList.add("go"); setTimeout(reload, document.body.classList.contains("calm") ? 0 : 540); };
   full.addEventListener("keydown", function (e) { if (e.key === "Escape") later(); if (e.key === "Tab") { e.preventDefault(); (document.activeElement === big("go") ? big("later") : big("go")).focus(); } });
 
   function reload() { document.getElementById("reload-button").click(); }

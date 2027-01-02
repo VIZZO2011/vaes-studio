@@ -54,6 +54,11 @@
 @keyframes bh-rise{0%{opacity:0;transform:scale(.55) rotate(-9deg)}}
 .bh #splash{background:#020101}.bh #splash canvas,.bh #splash p{z-index:1}.bh #splash.out:not(.quick):not(.calm){transform:none;transition:opacity .34s .28s}.bh #splash.out:not(.quick):not(.calm)::before{animation:bh-fall .62s cubic-bezier(.6,0,.9,.5) both}.bh #splash.out:not(.quick):not(.calm) canvas,.bh #splash.out:not(.quick):not(.calm) p{transition:opacity .2s;opacity:0}
 .calm #splash::before,.calm #newver::before{animation:none}
-.bh #newver::before{top:clamp(110px,24%,190px);width:max(560px,160vw);margin:calc(max(560px,160vw) * -.3367) 0 0 calc(max(560px,160vw) * -.505);opacity:.9;animation:none}.bh #newver{background:#020101}.bh #newver.in::before{animation:bh-rise 1.4s cubic-bezier(.2,.7,.2,1) .15s both}.bh .nv-in{position:relative}.bh .nv-rings{display:none!important}.bh .nv-star{width:clamp(56px,11vh,84px);height:clamp(56px,11vh,84px);margin-bottom:clamp(54px,11vh,92px)}
-.bh #newver.go::before{animation:bh-fall .5s cubic-bezier(.6,0,.9,.5) both}
+.bh #newver::before{top:clamp(110px,24%,190px);width:max(560px,160vw);margin:calc(max(560px,160vw) * -.3367) 0 0 calc(max(560px,160vw) * -.505);opacity:.9;animation:none}.bh #newver{background:#020101}.bh #newver.in::before{animation:bh-rise 1.4s cubic-bezier(.2,.7,.2,1) .15s both}.bh{--nvb:#020101;--nvs:clamp(56px,11vh,84px)}.bh .nv-in{position:relative;justify-content:flex-start;padding-top:calc(clamp(110px,24vh,190px) - var(--nvs) / 2)}.bh .nv-rings{display:none!important}.bh .nv-star{width:var(--nvs);height:var(--nvs);margin:0 0 calc(max(560px,160vw) * .19 - var(--nvs) / 2)}
+.bh #newver.go::before{animation:bh-in .52s cubic-bezier(.55,0,.85,.5) both}
+@keyframes bh-in{70%{opacity:1}100%{opacity:0;transform:scale(4.2)}}
+/* the picture is drawn once and then only moved, so the zoom stays smooth */
+.bh #newver::before,.bh #splash::before{will-change:transform,opacity;backface-visibility:hidden}.t-hole #newver::before,.t-hole #splash::before{filter:none}
+.bh #newver{clip-path:none;opacity:0;transition:opacity .3s,visibility 0s .3s}.bh #newver.in{clip-path:none;opacity:1;transition:opacity .28s}
+.bh #newver.go .nv-star svg:last-child{transition:transform .42s cubic-bezier(.6,0,.9,.5),opacity .2s .2s;transform:scale(.02) rotate(160deg);opacity:0;animation:none}
 .th-hole{background:#020101 url(../img/hole.webp) 50% 47%/150% auto}.th-hole u{display:none}

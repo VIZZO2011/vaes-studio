@@ -7,7 +7,7 @@
   function sync() {
     if (!vid) return; if (!on()) { vid.pause(); return; }
     if (!vid.getAttribute("src")) vid.src = SRC;
-    if (seen && !still() && !body.classList.contains("rest")) play(vid); else vid.pause();
+    if (seen && !still() && !body.classList.contains("rest") && !body.classList.contains("covered")) play(vid); else vid.pause();
   }
   if (vid) {
     vid.muted = true; if (window.IntersectionObserver) new IntersectionObserver(function (l) { seen = l[l.length - 1].isIntersecting; sync(); }).observe(vid); else seen = true;
@@ -38,7 +38,7 @@
   }
   function stop() { if (!feast) return; var f = feast; feast = null; clearInterval(timer); f.classList.add("pop"); body.classList.remove("feasting"); setTimeout(function () { f.classList.remove("in"); }, 260); setTimeout(function () { f.remove(); }, 1000); }
   window.vaesPull = { sync: sync, pull: pull, start: start, stop: stop };
-  if (window.MutationObserver) { var was = ""; new MutationObserver(function () { var k = [on(), still(), body.classList.contains("rest")].join(); if (k !== was) { was = k; sync(); } }).observe(body, { attributes: true, attributeFilter: ["class"] }); }
+  if (window.MutationObserver) { var was = ""; new MutationObserver(function () { var k = [on(), still(), body.classList.contains("rest"), body.classList.contains("covered")].join(); if (k !== was) { was = k; sync(); } }).observe(body, { attributes: true, attributeFilter: ["class"] }); }
   // The cache really does disappear into it.
   var clear = document.getElementById("sp-clear"); if (clear) clear.addEventListener("click", function () { var c = document.getElementById("sp-cache"), b = document.getElementById("sp-bar"); setTimeout(function () { if (/clearing/i.test(document.getElementById("hm-space").textContent) && c) { var r = b.getBoundingClientRect(); pull(c, r.right - 6, r.top + r.height / 2); } }, 30); });
   sync();
